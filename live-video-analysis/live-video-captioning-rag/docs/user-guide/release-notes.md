@@ -1,6 +1,6 @@
 # Release Notes: Live Video Captioning RAG
 
-## Version 2026.3.0-rc2
+## Version 2026.3.0
 
 **Release Date**: December 7, 2026
 
@@ -18,7 +18,6 @@
 - **Helm chart support will be deprecated in the next release.**
 
   Limited validation has been performed on the Helm charts for this release.
-
 
 ## Version 2026.2.0
 

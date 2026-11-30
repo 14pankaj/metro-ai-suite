@@ -4,8 +4,6 @@
 
 **Release Date**: December 7, 2026
 
-> **Note:** Helm Chart support will be deprecated in the next release. Limited validation has been performed on the Helm charts for this release.
-
 **New**:
 
 - Added the `--pull-always` option to `setup.sh` (`PULL_ALWAYS=true` for `make deploy`) to refresh cached images from the registry before starting the stack.
@@ -24,6 +22,9 @@
 - **Breaking change:** `DATAPREP_DETECTION_MODEL` (Helm: `global.env.detectionModelName`) is required while object detection is enabled. There is no default model. For example, set it to `OpenVINO/yolox_s-int8-ov`, or set `ENABLE_OBJECT_DETECTION=false` (Helm: `global.env.enableObjectDetection: 'false'`) to embed whole frames.
 - Each detection model has its own license (for example, `OpenVINO/yolox_*` models use Apache-2.0 and `OpenVINO/YOLO11*` models use AGPL-3.0). Review the model card before use.
 - The legacy `docker_dataprep-yolox-models` volume is no longer used. Running `source setup.sh --clean-data` removes it.
+- **Helm chart support will be deprecated in the next release.**
+
+  Limited validation has been performed on the Helm charts for this release.
 
 ## Version 2026.2.0
 

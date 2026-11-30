@@ -2,14 +2,18 @@
 
 ## Version 2026.3.0
 
-**Release Date**: TBD
+**Release Date**: December 7, 2026
 
 **Improvements**:
 
 - Packages upgraded for CVE fixes.
 - Documentation updates: repository links updated to the Metro AI Suite repository.
 
-**Note:** Helm Chart support will be deprecated in the next release. Limited validation has been performed on the Helm charts for this release.
+**Upgrade Notes**:
+
+- **Helm chart support will be deprecated in the next release.**
+
+  Limited validation has been performed on the Helm charts for this release.
 
 ## Version 2026.2.0
 
