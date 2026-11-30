@@ -19,7 +19,6 @@
 
   Limited validation has been performed on the Helm charts for this release.
 
-
 ## Version 2026.2.0
 
 **Release Date**: September 10, 2026
