@@ -1,5 +1,8 @@
 # Get Started Guide
 
+**Important: This component (VSQA) has been archived and is no longer actively maintained.**
+
+
 - **Time to Complete:** 30 mins
 - **Programming Language:** Python
 

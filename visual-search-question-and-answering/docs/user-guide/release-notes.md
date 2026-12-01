@@ -1,5 +1,7 @@
 # Release Notes: Visual Search and QA
 
+**Important: This component (VSQA) has been archived and is no longer actively maintained.**
+
 ## Version 2025.2.0
 
 **Helm Chart Version**: 1.0.0
