@@ -36,6 +36,16 @@ Ensure that `Docker` is installed on your system.
 
 ## Script Setup
 
+> [!NOTE]
+> If you cloned `metro-ai-suite` with a sparse checkout limited to another application (for example, `live-video-analysis/real-time-scene-understanding`), the `scripts` directory below will not exist yet. Add it without disturbing your existing checkout:
+>
+> ```bash
+> cd metro-ai-suite
+> # run only after the application's "git sparse-checkout set" has already run;
+> # re-running "set" afterward will remove this added scripts directory
+> git sparse-checkout add live-video-analysis/live-video-captioning/scripts
+> ```
+
 1. Go to the scripts directory.
 
    ```bash
