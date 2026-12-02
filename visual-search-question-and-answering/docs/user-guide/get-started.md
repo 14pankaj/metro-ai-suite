@@ -1,5 +1,8 @@
 # Get Started Guide
 
+> [!IMPORTANT]
+> This component (VSQA) has been archived and is no longer actively maintained.
+
 - **Time to Complete:** 30 mins
 - **Programming Language:** Python
 
@@ -17,7 +20,7 @@
 
 Go to the target directory of your choice and clone the suite.
 If you want to clone a specific release branch, replace `main` with the desired tag.
-To learn more on partial cloning, check the [Repository Cloning guide](https://docs.openedgeplatform.intel.com/2025.2/OEP-articles/contribution-guide.html#repository-cloning-partial-cloning).
+To learn more on partial cloning, check the [Repository Cloning guide](https://docs.openedgeplatform.intel.com/2026.3/OEP-articles/contribution-guide.html#repository-cloning-partial-cloning).
 
 ```bash
 git clone --filter=blob:none --branch main https://github.com/open-edge-platform/metro-ai-suite.git
@@ -27,7 +30,7 @@ cd metro-ai-suite
 Run the commands to build images for the microservices:
 
 ```bash
-git clone https://github.com/open-edge-platform/edge-ai-libraries.git -b release-2025.2.0
+git clone https://github.com/open-edge-platform/edge-ai-libraries.git -b release-2026.3.0
 cd edge-ai-libraries/microservices
 
 cd visual-data-preparation-for-retrieval/multimodal-dataprep
@@ -61,7 +64,7 @@ Set a remote registry by exporting environment variables:
 
 ```bash
 export REGISTRY="intel/"
-export TAG="2025.2.0"
+export TAG="latest"
 ```
 
 ### Step 2: Prepare host directories for models and data
@@ -104,7 +107,7 @@ Otherwise, if you would like to use your own data (images and video), put it all
 
      > [!IMPORTANT]
      > You must set `EMBEDDING_MODEL_NAME` and `VLM_MODEL_NAME` before running `env.sh`. See
-     > [Supported models](https://docs.openedgeplatform.intel.com/2025.2/edge-ai-libraries/multimodal-embedding-serving/supported-models.html) for Multimodal Embedding Serving for available embedding models, and
+     > [Supported models](https://docs.openedgeplatform.intel.com/2026.3/edge-ai-libraries/multimodal-embedding-serving/supported-models.html) for Multimodal Embedding Serving for available embedding models, and
      > [Supported models](https://github.com/open-edge-platform/edge-ai-libraries/blob/release-2026.2.0/microservices/vlm-openvino-serving/docs/user-guide/Overview.md#models-supported) for VLM OpenVINO for available VLM models.
 
      `env.sh` only sets a variable when it is not already exported, so anything
