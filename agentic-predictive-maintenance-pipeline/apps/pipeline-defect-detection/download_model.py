@@ -103,8 +103,11 @@ def verify_artifact(path, expected_size, expected_hash):
     """Reject missing, redirected, truncated, or modified cached artifacts."""
     if path.is_symlink() or not path.is_file() or path.stat().st_size != expected_size:
         raise ValueError(f"Missing or invalid model artifact: {path.name}")
+    digest = hashlib.sha256()
     with path.open("rb") as stream:
-        actual = hashlib.file_digest(stream, "sha256").hexdigest()
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    actual = digest.hexdigest()
     if actual != expected_hash:
         raise ValueError(f"SHA-256 mismatch: {path.name}")
 
