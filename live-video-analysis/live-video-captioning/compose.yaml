@@ -23,7 +23,7 @@ services:
       - app_network
 
   dlstreamer-pipeline-server:
-    image: intel/dlstreamer-pipeline-server:2026.3.0-ubuntu24-rc2
+    image: intel/dlstreamer-pipeline-server:2026.3.0-ubuntu24-rc4
     hostname: dlstreamer-pipeline-server
     container_name: dlstreamer-pipeline-server
     read_only: false
@@ -157,7 +157,7 @@ services:
       - app_network
 
   video-caption-service:
-    image: ${REGISTRY:-}video-caption-service:${TAG:-2026.3.0-rc2}
+    image: ${REGISTRY:-}video-caption-service:${TAG:-2026.3.0-rc3}
     build:
       context: ./app
       args:
