@@ -199,7 +199,8 @@ if not det_model_path.exists():
 
 device = device_widget()
 
-device.value = 'GPU'
+device.value = 'GPU' if 'GPU' in device.options else 'CPU'
+print(f"Using device: {device.value}")
 
 
 # ### Test on single image
