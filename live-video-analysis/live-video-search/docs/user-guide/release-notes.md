@@ -4,7 +4,9 @@
 
 **Release Date**: December 7, 2026
 
-> **Note:** Helm Chart support will be deprecated in the next release. Limited validation has been performed on the Helm charts for this release.
+> [!NOTE]
+> Helm Chart support will be deprecated in the next release. Limited validation has been
+> performed on the Helm charts for this release.
 
 **New**:
 

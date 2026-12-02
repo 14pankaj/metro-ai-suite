@@ -26,6 +26,7 @@ To see the system requirements and other installations, see the following guides
 - [System Requirements](./docs/user-guide/get-started/system-requirements.md): Check the hardware and software requirements for deploying the application.
 
 ## How It Works
+
 This section provides a high-level view of how the application integrates with a typical system architecture.
 
 ![High-Level System Diagram](./docs/user-guide/_assets/smart-intersection-architecture.drawio.svg)

@@ -58,8 +58,8 @@ guide.
 
 ## 3. Install the Hermes Agent Server and OpenVINO™ Model Server
 
-The [agent-harness-install](https://github.com/open-edge-platform/edge-ai-libraries/tree/main/frameworks/agent-harness-install)
-installer starts the OpenVINO™ model server and the **Inference Router** in Docker,
+The [Agent Harness Installer](https://docs.openedgeplatform.intel.com/dev/edge-ai-libraries/agent-harness-install/index.html)
+starts the OpenVINO™ model server and the **Inference Router** in Docker,
 installs the Hermes agent server, and connects the agent server to the router.
 Follow steps 4 through 7 to configure the Hermes agent server for VSG.
 
@@ -85,8 +85,8 @@ export HARNESS_OVMS_REST_PORT=8450 && ./install.sh --harness hermes --model "$MO
   URLs**, enter the host's IP address (`<HOST_IP>`) so the printed URLs work
   from other machines.
 - The installer installs Docker Engine, Node.js runtime, and the Python interpreter
-  if they are missing, and checks the Intel® GPU. See
-  [Get Started](https://github.com/open-edge-platform/edge-ai-libraries/blob/main/frameworks/agent-harness-install/docs/user-guide/get-started.md)
+  if they are missing, and checks the Intel® GPU. See the Installer's
+  [Get Started](https://docs.openedgeplatform.intel.com/dev/edge-ai-libraries/agent-harness-install/get-started.html)
   for all options.
 - The model is already in OpenVINO™ IR format, so OpenVINO™ model server downloads
   it without converting it. The GPU, or system memory for an integrated GPU, must hold the

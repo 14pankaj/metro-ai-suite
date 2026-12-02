@@ -3,7 +3,7 @@
 The reference use case downloads a Geti-trained YOLOX-L OpenVINO model from
 [`open-edge-platform/apm-pipeline-defect-detection`](https://huggingface.co/open-edge-platform/apm-pipeline-defect-detection).
 It is demonstration-only, not validated for production, safety, or asset-integrity
-decisions. See the [use-case README](../../apps/pipeline-defect-detection/README.md)
+decisions. See the [use-case README](https://github.com/open-edge-platform/metro-ai-suite/blob/main/agentic-predictive-maintenance-pipeline/apps/pipeline-defect-detection/README.md)
 for the pinned download command, preprocessing, and known limitations.
 
 Use Intel Geti to train and export a deployment-ready detector when you have a production dataset
@@ -86,7 +86,7 @@ such as an export with embedded U8/NHWC preprocessing.
 The detector labels must stay aligned with the reasoning and fallback configuration:
 
 | File | What to update |
-|------|----------------|
+| ---- | -------------- |
 | `apps/pipeline-defect-detection/configs/agents.yaml` | `policy.defect_classes`, critical classes, and severity mapping |
 | `apps/pipeline-defect-detection/configs/policy_fallback.json` | Per-class confidence thresholds and fallback actions |
 | `apps/pipeline-defect-detection/prompts/pipeline-defect-detection.txt` | Defect class descriptions and reasoning instructions |
