@@ -977,6 +977,9 @@ Usage:
 bash run_docker.sh <DOCKER_IMAGE, default tfcc:2025.2.0-ubuntu24> <NPU_ON, default false>
 ```
 
+> [!NOTE]
+> `NPU_ON` only controls NPU device access inside the Docker container for legacy configurations; it does not switch model inference to the NPU. Keep `NPU_ON=false` (default) for supported workloads. If a workload is not configured to use the NPU, 0% NPU utilization is expected.
+
 Example:
 
 ```bash
@@ -1043,7 +1046,7 @@ Usage:
 
 ```bash
 cd $PROJ_DIR/docker
-docker compose up <services-name> -d # tfcc and tfcc-npu. tfcc-npu means with NPU support
+docker compose up <services-name> -d # tfcc (default) or tfcc-npu (NPU device access for legacy configurations)
 ```
 
 Example:
@@ -1053,7 +1056,7 @@ cd $PROJ_DIR/docker
 docker compose up tfcc -d
 ```
 
-If you need NPU support, for example, on MTL platform, run the command below:
+Use the `tfcc` service for post-fusion C+L workloads using GPU inference. The `tfcc-npu` service grants NPU device access for legacy configurations (for example, on MTL); it does not enable NPU inference:
 
 ```bash
 cd $PROJ_DIR/docker
