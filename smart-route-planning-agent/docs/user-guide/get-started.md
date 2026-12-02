@@ -11,7 +11,7 @@ platform, see [Docker Documentation](https://docs.docker.com/) for an introducti
 
 ## Quick Start with Setup Script
 
-1. **Clone the Repository :**
+1. **Clone the Repository:**
 
    If you want to clone a specific release branch, replace `main` with the desired tag.
    To learn more on partial cloning, check the [Repository Cloning guide](https://docs.openedgeplatform.intel.com/2026.3/OEP-articles/contribution-guide.html#repository-cloning-partial-cloning).
@@ -23,13 +23,13 @@ platform, see [Docker Documentation](https://docs.docker.com/) for an introducti
    cd smart-route-planning-agent
    ```
 
-2. **Configure _Smart Traffic Intersection Agent_ node endpoints :**
+2. **Configure _Smart Traffic Intersection Agent_ node endpoints:**
 
     In order to plan routes, **Smart Route Planning Agent** needs **_Smart Traffic Intersection Agents_** running on pre-defined nodes. See [this](#multi-node-stack-for-smart-route-planning-agent) to learn more.
 
     Edit `src/data/config.json` to add the IP addresses and ports of the edge nodes where Smart Traffic Intersection Agents are running. You can add multiple _Smart Traffic Intersection Agent_ nodes.
 
-    ### Example configuration for adding three **Smart Traffic Intersection Agent** instances
+    **Example configuration for adding three _Smart Traffic Intersection Agent_ instances:**
 
     ```json
     {
@@ -49,22 +49,26 @@ platform, see [Docker Documentation](https://docs.docker.com/) for an introducti
     }
     ```
 
-3. **Set the required environment variables :**
+3. **Set the required environment variables:**
 
     ```bash
     export REASONING_MODEL_NAME=<model-name>    # e.g. OpenVINO/Qwen3.6-35B-A3B-int4-ov, OpenVINO/Qwen3.5-9B-int8-ov, OpenVINO/Qwen2.5-14B-Instruct-int4-ov
     export TAG=2026.3.0-rc2
     ```
 
-4. **Run the _Smart Route Planning Agent_ along with all dependencies :**
+4. **Run the _Smart Route Planning Agent_ along with all dependencies:**
 
    ```bash
    source setup.sh --run
    ```
 
-> **Note**: When deployed for the first time, the AI model is downloaded and converted to required format. This can take several minutes depending on your network. This model is later cached in a Docker volume, so that restarts or next deployments with same models are fast. Set `HF_TOKEN` environment variable, as well, if the model repository is gated.
+> [!NOTE]
+> When deployed for the first time, the AI model is downloaded and converted to required format.
+> This can take several minutes depending on your network. This model is later cached in
+> a Docker volume, so that restarts or next deployments with same models are fast. Additionally,
+> set the `HF_TOKEN` environment variable if the model repository is gated.
 
-### Stop the application :
+### Stop the application
 
    To stop and remove the containers for the application and its dependencies :
 
@@ -85,7 +89,6 @@ platform, see [Docker Documentation](https://docs.docker.com/) for an introducti
    source setup.sh --clean
    ```
 
-
 ### Validated AI Models
 
 The following models were measured on Intel® Xeon® 5th Gen CPU:
@@ -96,10 +99,14 @@ The following models were measured on Intel® Xeon® 5th Gen CPU:
 | `OpenVINO/Qwen3.6-35B-A3B-int4-ov` | INT4 | 20GB | MoE Sparse Model, Requires less compute for the performance delivered by models with similar number of parameters. |
 | `OpenVINO/Qwen2.5-14B-Instruct-int4-ov` | INT4 | 15GB | Dense, considerably large number of parameters. Might require tweaking `OVMS_CACHE_SIZE` and `REASONING_TIMEOUT_SEC`. |
 
+> [!IMPORTANT]
+> On slower hardware, choose a smaller model or consider increasing the value of
+> `REASONING_TIMEOUT_SEC` or `OVMS_CACHE_SIZE`. See the [Environment Variables Guide](./get-started/environment-variables.md).
 
-> **IMPORTANT**: On slower hardware prefer a smaller model or consider increasing the value of REASONING_TIMEOUT_SEC or OVMS_CACHE_SIZE. See [Environment Variables Guide](./get-started/environment-variables.md)
-
-> **Note**: Before adopting a model that is not listed above, please validate it for the map updates in the UI without the fallback notice. If the OVMS container restarts repeatedly, the model is most likely not compatible.
+> [!CAUTION]
+> Before adopting a model that is not listed above, please validate it for the map updates in
+> the UI without the fallback notice. If the OVMS container restarts repeatedly, the model is
+> most likely not compatible.
 
 ### Fallback behaviour
 

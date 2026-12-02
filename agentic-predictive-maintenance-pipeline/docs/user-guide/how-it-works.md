@@ -4,7 +4,7 @@ The Agentic Predictive Maintenance for Critical Infrastructure (APM) blueprint f
 
 ## System Overview
 
-```
+```text
 Web UI (browser)
     │  HTTP :8080 (via apm-nginx)
     ▼
@@ -63,7 +63,7 @@ source setup.sh --use-case pipeline-defect-detection
 Services started:
 
 | Container | Role |
-|-----------|------|
+| --------- | ---- |
 | `apm-mqtt-broker` | Mosquitto MQTT broker |
 | `apm-model-download` | Downloads the pinned HF detector without conversion and downloads/converts the LLM when requested |
 | `apm-dlstreamer` | Video inference (DL Streamer Pipeline Server) |
@@ -116,7 +116,7 @@ and has no concept of "a run in progress" beyond that.
 ### Run Pipeline Inputs (UI)
 
 | Field | Description |
-|-------|--------------|
+| ----- | ----------- |
 | Use Case | Read-only; identifies the deployed use case (`pipeline-defect-detection`) |
 | Device | `CPU`, `GPU`, or `NPU` — selects which DL Streamer pipeline definition to run |
 | Video | Source video file populated from the shared `resources/videos/` directory |
@@ -245,6 +245,7 @@ Reads `agents.yaml` thresholds and the run's detections. Determines which defect
 ### Agent 2 — Analysis Agent
 
 Filters detections by `min_confidence` (`0.25` for this use case). Produces:
+
 - Dominant defect class and counts
 - Confidence distribution
 - Temporal trend across frame IDs
@@ -253,6 +254,7 @@ Filters detections by `min_confidence` (`0.25` for this use case). Produces:
 ### Agent 3 — Evidence Agent
 
 Builds a demonstration evidence summary:
+
 - Frames with detections; total inspected frames only if independently supplied.
 - Per-class counts and confidence statistics.
 - Top five highest-confidence detections per class.
@@ -284,7 +286,7 @@ asset-integrity assessment.
 ### LLM versus Fallback Mode
 
 | Mode | How Agents Reason |
-|------|-------------------|
+| ---- | ----------------- |
 | `LLM_MODE=llm` | Agents send prompts to the LLM service (served via OVMS); responses are LLM-generated |
 | `LLM_MODE=fallback` | Agents apply rule-based logic from `policy_fallback.json`; no LLM service needed |
 
@@ -320,6 +322,7 @@ curl http://localhost:8080/api/agents/results/<run_id>
 ### Web UI
 
 Open `http://localhost:8080` in a browser. The dashboard shows:
+
 - Run pipeline form (Use Case, Device, or Video).
 - Detection summary and browsing (`/detections`).
 - Run history with status, and generated maintenance tickets (`/results/<run_id>`).
@@ -334,7 +337,7 @@ database directly.
 ### Modes and grounding
 
 | Mode | Source behavior |
-|------|-----------------|
+| ---- | --------------- |
 | `analysis` | Grounds the answer in completed analysis output. An optional `run_id` selects a specific completed run. |
 | `detections` | Translates the question into an allowlisted structured storage query and grounds the answer in its returned rows or aggregates. An optional `run_id` scopes the query to that completed run. Raw SQL is never accepted or generated at the storage boundary. |
 | `combined` | Uses both agent output and structured detection results, allowing the model to relate recommendations to detection evidence. |
@@ -424,7 +427,7 @@ tokens; the final answer is limited to 500 tokens with temperature `0`. Model co
 Expected errors are:
 
 | Status | Meaning |
-|--------|---------|
+| ------ | ------- |
 | `422` | Invalid request, extra field, unsupported mode/control character, or malformed run ID |
 | `404` | Requested run does not exist, or no completed run is available |
 | `409` | Requested run exists but is not completed |
@@ -470,7 +473,7 @@ curl http://localhost:8080/api/agents/results/$RUN_ID | python3 -m json.tool
 ## Troubleshooting
 
 | Symptom | Check |
-|---------|-------|
+| ------- | ----- |
 | No detections in storage | `docker logs apm-dlstreamer` and `docker logs apm-detection` — is the pipeline running? Is the source video present under `resources/videos/`? |
 | Run stays in `detecting` phase | `docker logs apm-dlstreamer` and `docker logs apm-detection` — is the selected device (e.g. NPU) actually available? |
 | Run is stuck in `reasoning` phase or never appears in agent runs | `docker logs apm-agent` — did it receive the `apm/batch-complete` event? `docker exec apm-mqtt-broker mosquitto_sub -t apm/batch-complete` to check the broker is delivering it |

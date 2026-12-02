@@ -22,11 +22,11 @@ optional `references/` (deep docs loaded only when needed), `evals/`
 ## Catalog
 
 | Skill | Persona | Use it when you want to… |
-|---|---|---|
+| --- | --- | --- |
 | [`vsg-dev`](./vsg-dev/SKILL.md) | Contributor / Ops | Run the UI (mock or live), change features, add Hermes/VSS routes to the gateway, change the Argus protocol, verify, redeploy, or debug "Argus replied but the UI shows nothing". |
 
 For VSS itself (deploy, streams, search, MCP server), use the VSS skills in
-[`../../../video-search-and-summarization/.github/skills/`](../../../video-search-and-summarization/.github/skills/).
+[`/video-search-and-summarization/.github/skills/`](https://github.com/open-edge-platform/edge-ai-libraries/tree/release-2026.3.0/sample-applications/video-search-and-summarization/.github/skills).
 
 ## Installation
 
@@ -47,7 +47,7 @@ Or point a project-local skills path at
 Describe the task; the agent picks the skill from its `description`.
 
 | You say… | Skill |
-|---|---|
+| --- | --- |
 | "Run the VSG UI with mock data" | `vsg-dev` |
 | "Argus replied but the report isn't shown" | `vsg-dev` |
 | "Let the UI call a new VSS endpoint" | `vsg-dev` |

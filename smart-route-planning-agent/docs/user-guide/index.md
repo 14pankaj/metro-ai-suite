@@ -35,7 +35,7 @@ routes, queries traffic intersection agents for live reports, and determines the
 
 ### Data Flow
 
-```
+```text
 User Input (Source/Destination) → Route Planning Agent
                                   ├─→ Find Shortest Route (from GPX files)
                                   ├─→ Query Traffic Intersection Agents

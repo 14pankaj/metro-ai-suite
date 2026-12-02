@@ -17,9 +17,11 @@ Before you begin, ensure that you have the following prerequisites:
 - *(Optional — GPU inference)* To run VLM inference on an Intel GPU:
   - An Intel integrated, Arc, or Data Center GPU must be available on at least one worker node.
   - The [Intel GPU device plugin for Kubernetes](https://github.com/intel/intel-device-plugins-for-kubernetes/blob/main/cmd/gpu_plugin/README.md) must be installed so that GPU resources (e.g., `gpu.intel.com/i915` or `gpu.intel.com/xe`) are advertised to the scheduler. Verify by running:
+
     ```bash
     kubectl describe node <gpu-node> | grep gpu.intel.com
     ```
+
   - The `/dev/dri/renderD*` device must be accessible inside containers. The Helm chart automatically adds the correct `supplementalGroups` entry for the render group.
 
 ## Steps to Deploy with Helm
@@ -107,7 +109,7 @@ Edit the `values.yaml` file located in the chart directory to set the necessary 
 
 ### Step 5: Deploy Smart Intersection
 
-The Smart Traffic Intersection Agent depends on a running **Smart Intersection** deployment, which includes [Scenescape](https://github.com/open-edge-platform/scenescape). It provides the MQTT broker, camera pipelines, and scene analytics that the Traffic Agent consumes.
+The Smart Traffic Intersection Agent depends on a running **Smart Intersection** deployment, which includes [Scenescape](https://docs.openedgeplatform.intel.com/2026.3/scenescape/index.html). It provides the MQTT broker, camera pipelines, and scene analytics that the Traffic Agent consumes.
 
 Follow the [Smart Intersection Get Started Guide](https://docs.openedgeplatform.intel.com/2026.3/edge-ai-suites/smart-intersection/get-started.html) to deploy it. Once all Smart Intersection services are running and the MQTT broker is reachable, proceed to the next step.
 
@@ -167,7 +169,7 @@ helm install stia . -n <your-namespace> --create-namespace
 > [!NOTE]
 > By default, the chart assumes the Smart Intersection RI (MQTT broker) is deployed in the same namespace as the STIA release. If the RI is in a different namespace, add `--set mqtt.brokerNamespace=<ri-namespace>`.
 
-> [!NOTE]
+> [!TIP]
 > The OVMS init container will download and convert the model on first startup. This may take several minutes depending on network speed and model size. To avoid re-downloading the model on every install cycle, set `ovms.persistence.keepOnUninstall` to `true` (the default). This tells Helm to retain the model cache PVC on uninstall.
 
 ### Step 8: Verify the Deployment
@@ -211,7 +213,7 @@ kubectl get nodes -o wide
 
 Then open your browser at:
 
-```
+```text
 http://<node-ip>:<backend-node-port>   # Backend API
 http://<node-ip>:<ui-node-port>         # Gradio UI
 ```
@@ -342,6 +344,7 @@ Keys are nested under `metricsManager` (camelCase — no hyphen).
 | `metricsManager.pod.hostPID` | Enable host process namespace access for host telemetry | `true` |
 | `metricsManager.securityContext.privileged` | Enable privileged access for GPU/NPU host telemetry on trusted nodes | `true` |
 
+> [!CAUTION]
 > **Security/runtime note:** Host telemetry may require the Metrics Manager pod to run with
 > `hostPID`, hostPath mounts such as `/sys`, `/run`, and `/dev/dri`, and
 > `metricsManager.securityContext.privileged=true` so qmassa can enumerate Intel GPU render
@@ -349,7 +352,7 @@ Keys are nested under `metricsManager` (camelCase — no hyphen).
 > deployment-time permissions only on trusted nodes and in accordance with your cluster security
 > policy.
 
-> [!NOTE]
+> [!TIP]
 > Using an external Metrics Manager: If you set `metricsManager.enabled=false` to skip
 > deploying the bundled Metrics Manager, also set `metrics.managerUrl` (and optionally
 > `metrics.streamUrl` / `metrics.healthUrl`) to point at your external instance. Otherwise the

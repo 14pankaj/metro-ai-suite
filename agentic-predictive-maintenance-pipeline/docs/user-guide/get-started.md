@@ -91,7 +91,7 @@ vi apps/pipeline-defect-detection/.env_pipeline-defect-detection
 The most important variables are:
 
 | Variable | Default | Description |
-|----------|---------|-------------|
+| -------- | ------- | ----------- |
 | `LLM_MODE` | `llm` | Set to `fallback` to run without an LLM (rule-based mode) |
 | `LLM_MODEL_NAME` | `microsoft/Phi-4-mini-instruct`, `Qwen/Qwen2.5-1.5B-Instruct` | Language model used by the agent pipeline |
 | `LLM_DEVICE` | `CPU` | Inference device: `CPU`, `GPU`, or `NPU` |
@@ -160,10 +160,12 @@ dependencies from `scripts/requirements.txt` into it, and runs
 `scripts/download_and_prep_data.py`. The system Python installation is not modified.
 
 This script:
+
 - Downloads and extracts the source archive.
 - Splits images locally for sample preparation; this does not reproduce the Geti evaluation split.
 - Builds `apps/pipeline-defect-detection/resources/videos/datastream.mp4` for use by DL Streamer.
 
+> [!IMPORTANT]
 > **Training note**: The Geti-trained model is demonstration-only, not validated
 > for production or safety decisions. It can miss defects, particularly coating degradation.
 > To train and validate a detector for your own inspection scenario, see
@@ -180,6 +182,7 @@ This also generates `frame_manifest.json`, which maps video frames to their pair
 make prepare-data USE_CASE=gas-detection DATASET_URL="<gas-detection-dataset-url>"
 ```
 
+> [!IMPORTANT]
 > **Disclaimer**: By running this script you acknowledge that you are solely responsible for the
 > rights, permissions, and licenses associated with the dataset at the provided URL.
 
@@ -187,7 +190,7 @@ make prepare-data USE_CASE=gas-detection DATASET_URL="<gas-detection-dataset-url
 
 `setup.sh` mounts a local, OpenVINO™ model server-formatted copy of the LLM into the
 `apm-llm` service — it does not download or convert the model for you. Use the
-[model-download microservice](https://github.com/open-edge-platform/edge-ai-libraries/tree/release-2026.3.0/microservices/model-download)
+[Model Download microservice](https://docs.openedgeplatform.intel.com/2026.3/edge-ai-libraries/model-download/index.html)
 (already defined as `apm-model-download` in `docker/compose.base.yaml`) to fetch and convert the
 model configured via `LLM_MODEL_NAME`/`LLM_DEVICE`/`LLM_WEIGHT_FORMAT`:
 
@@ -241,7 +244,7 @@ docker ps --format "table {{.Names}}\t{{.Status}}"
 If successful, you will see the following containers running:
 
 | Container | Role |
-|-----------|------|
+| --------- | ---- |
 | `apm-nginx` | Reverse proxy |
 | `apm-ui` | Web dashboard |
 | `apm-agent` | Multi-agent orchestrator |
@@ -287,7 +290,7 @@ Open **Ask & Analyze** in the dashboard navigation, select an answer mode, optio
 completed run ID, and ask a question.
 
 | Mode | Grounding used |
-|------|----------------|
+| ---- | -------------- |
 | **Analysis** | Completed analysis output; a run ID narrows the answer to that run |
 | **Detections** | Current stored detection records and aggregates; a run ID scopes records to that completed run |
 | **Combined** | Both completed analysis and stored detection evidence |
@@ -331,7 +334,7 @@ source ./setup.sh --clean-data
 The following files in `apps/<use-case>/` configure the use case:
 
 | File | Purpose |
-|------|---------|
+| ---- | ------- |
 | `configs/agents.yaml` | Agent pipeline settings, defect classes, and confidence thresholds |
 | `configs/pipeline-server-config.json` | DL Streamer pipeline definition and model paths |
 | `models/pipeline-defect-detection.json` | Detector preprocessing and exact output-label mapping |
@@ -362,7 +365,7 @@ review flag, not an engineering risk rating. See the use-case README for details
 
 Prompt sections that are delimited by `[SECTION_NAME]` headers, define the LLM behavior:
 
-```
+```text
 [SYSTEM]    — shared system role for all agents
 [ROUTER]    — severity classification and agent selection (used only when AGENT_MODE=routing)
 [POLICY]    — instructions for the Policy Agent

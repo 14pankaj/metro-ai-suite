@@ -4,41 +4,40 @@ This section explains the environment variables used to configure the Smart Rout
 
 1. [Core Configuration](#core-configuration)
 2. [Network Configuration](#network-configuration)
-3. [Application Settings](#application-settings)
+3. [Reasoning Settings](#reasoning-settings)
 4. [Proxy Settings](#proxy-settings)
 
 ## Core Configuration
 
 | Variable | Default | Description |
-|----------|---------|-------------|
+| -------- | ------- | ----------- |
 | `HOST_IP` | Auto-detected | Host IP address for the application. Automatically detected from the network interface. Falls back to `127.0.0.1` if detection fails. |
 | `TAG` | `latest` | Docker image tag to use when building and running containers. |
 
 ## Network Configuration
 
 | Variable | Default | Description |
-|----------|---------|-------------|
+| -------- | ------- | ----------- |
 | `AI_ROUTE_PLANNER_PORT` | `7864` | Port on which the Smart Route Planning Agent UI is accessible. |
 
 ## Reasoning Settings
 
 | Variable | Default | Description |
-|----------|---------|-------------|
+| -------- | ------- | ----------- |
 | `OVMS_CACHE_SIZE` | `10` | Value for KV cache in GiB. Increase this value for better performance. |
 | `REASONING_TIMEOUT_SEC` | `120.0` | Timeout in seconds for the reasoning model. Allows headroom for the documented Qwen models on CPU. Increase this value for larger models or slower hardware; a longer timeout also delays rule-based fallback when the model does not respond. |
 
-### Example:
+**Example:**
 
 ```bash
 export OVMS_CACHE_SIZE=20
 export REASONING_TIMEOUT_SEC=180.0
 ```
 
-
 ## Proxy Settings
 
 | Variable | Default | Description |
-|----------|---------|-------------|
+| -------- | ------- | ----------- |
 | `http_proxy` | (system) | HTTP proxy URL for outbound connections. |
 | `https_proxy` | (system) | HTTPS proxy URL for outbound connections. |
 | `no_proxy` | (system) | Comma-separated list of hosts to bypass proxy. `HOST_IP` is automatically added. |
