@@ -124,6 +124,11 @@ else
     exit 1
 fi
 
+if ! command -v python3 >/dev/null 2>&1; then
+    err "Required command not found: python3"
+    exit 1
+fi
+
 if [[ "${DOWNLOAD_LLM}" == "true" && "${LLM_DEVICE}" == "NPU" && "${LLM_WEIGHT_FORMAT}" != "int4" ]]; then
     warn "NPU only supports int4 conversion — overriding LLM_WEIGHT_FORMAT '${LLM_WEIGHT_FORMAT}' to 'int4'."
     LLM_WEIGHT_FORMAT="int4"
@@ -151,11 +156,11 @@ COMPOSE_CMD="docker compose \
 ${COMPOSE_CMD} up -d model-download
 
 log "Waiting for model-download service to become healthy on port ${MODEL_DOWNLOAD_PORT}..."
-for i in $(seq 1 60); do
+for i in $(seq 1 120); do
     if curl -sf "http://localhost:${MODEL_DOWNLOAD_PORT}/api/v1/models/results" >/dev/null 2>&1; then
         break
     fi
-    if [[ "${i}" -eq 60 ]]; then
+    if [[ "${i}" -eq 120 ]]; then
         err "model-download service did not become ready in time. Check: docker logs apm-model-download"
         exit 1
     fi
@@ -293,7 +298,7 @@ JSON
 
 if [[ "${DOWNLOAD_DETECTOR}" == "true" ]]; then
     log "Preparing the pinned HF detector through model-download (no conversion)..."
-    python3.12 "${USE_CASE_DIR}/download_model.py" --port "${MODEL_DOWNLOAD_PORT}"
+    python3 "${USE_CASE_DIR}/download_model.py" --port "${MODEL_DOWNLOAD_PORT}"
 fi
 [[ "${DOWNLOAD_LLM}" == "true" ]] && download_llm
 [[ "${DOWNLOAD_YOLO}" == "true" ]] && download_yolo
