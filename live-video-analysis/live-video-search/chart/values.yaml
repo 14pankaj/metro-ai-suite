@@ -1,6 +1,6 @@
 global:
   registry: "intel"
-  tag: "2026.3.0-rc2"
+  tag: "2026.3.0-rc3"
   vssStackTag: ""
   smartNvrStackTag: "2026.3.0-rc2"
   pullPolicy: ""

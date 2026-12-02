@@ -21,7 +21,7 @@
 #
 # Configuration:
 #   REGISTRY_URL              - Image registry prefix (default: intel)
-#   TAG                       - Shared image tag (default: 2026.3.0-rc2)
+#   TAG                       - Shared image tag (default: 2026.3.0-rc3)
 #   MULTIMODAL_EMBEDDING_MODEL - Embedding model (default: CLIP/clip-vit-b-32)
 #   DATAPREP_EMBEDDING_DEVICE - Indexing embedding device (default: CPU)
 #   DATAPREP_DETECTION_DEVICE - Object detection device (default: CPU)
@@ -50,7 +50,7 @@ SHELL := bash
 # ==============================================================================
 
 SERVICE_NAME := live-video-search
-VERSION ?= 2026.3.0-rc2
+VERSION ?= 2026.3.0-rc3
 
 # ==============================================================================
 # Image Configuration
@@ -59,7 +59,7 @@ VERSION ?= 2026.3.0-rc2
 # Registry and tag defaults
 REGISTRY_URL ?= intel
 PROJECT_NAME ?=
-TAG ?= 2026.3.0-rc2
+TAG ?= 2026.3.0-rc3
 VSS_STACK_TAG ?= $(TAG)
 SMART_NVR_STACK_TAG ?= 2026.3.0-rc2
 
@@ -619,7 +619,7 @@ help:
 	@echo "CONFIGURATION VARIABLES"
 	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 	@echo "  REGISTRY_URL            Image registry prefix (default: intel)"
-	@echo "  TAG                     Shared image tag (default: 2026.3.0-rc2)"
+	@echo "  TAG                     Shared image tag (default: 2026.3.0-rc3)"
 	@echo "  VSS_STACK_TAG           Override tag for VSS services (default: TAG)"
 	@echo "  SMART_NVR_STACK_TAG     Override tag for Smart NVR services (default: 2026.3.0-rc2)"
 	@echo "  MULTIMODAL_EMBEDDING_MODEL  Embedding model (default: CLIP/clip-vit-b-32)"

@@ -29,17 +29,17 @@ There are 2 options to get the charts in your workspace:
 Use the following command to pull the Helm chart from Docker Hub:
 
 ```bash
-helm pull oci://registry-1.docker.io/intel/live-video-search --version 2026.3.0-rc2-helm
+helm pull oci://registry-1.docker.io/intel/live-video-search --version 2026.3.0-rc3-helm
 ```
 
-This pulls the `2026.3.0-rc2` release chart.
+This pulls the `2026.3.0-rc3` release chart.
 
 ##### Step 2: Extract the `.tgz` file
 
 After pulling the chart, extract the `.tgz` file:
 
 ```bash
-tar -xvf live-video-search-2026.3.0-rc2-helm.tgz
+tar -xvf live-video-search-2026.3.0-rc3-helm.tgz
 ```
 
 This creates a directory named `live-video-search` containing chart files. Navigate to the extracted directory:
@@ -83,8 +83,8 @@ Common optional values:
 | Key | Description | Example Value |
 | --- | ----------- | ------------- |
 | `global.registry` | Optional image registry override | `intel` |
-| `global.tag` | Shared image tag | `2026.3.0-rc2` |
-| `global.vssStackTag` | Override tag for VSS stack services | `2026.3.0-rc2` |
+| `global.tag` | Shared image tag | `2026.3.0-rc3` |
+| `global.vssStackTag` | Override tag for VSS stack services | `2026.3.0-rc3` |
 | `global.smartNvrStackTag` | Override tag for Smart NVR services | `2026.3.0-rc2` |
 | `global.pullPolicy` | Pull-policy override for application images selected by the shared or stack-specific tags | `Always`, `IfNotPresent`, or `Never` |
 | `global.vectordbBackend` | Vector database used by Multimodal DataPrep and Vector Retriever | `vdms` (default) or `milvus` |

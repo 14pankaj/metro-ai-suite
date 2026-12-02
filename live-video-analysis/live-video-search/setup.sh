@@ -137,7 +137,7 @@ fi
 
 export APP_HOST_PORT=${APP_HOST_PORT:-12345}
 export HOST_IP=$(get_host_ip)
-export TAG=${TAG:-2026.3.0-rc2}
+export TAG=${TAG:-2026.3.0-rc3}
 export ENABLE_METRICS_MANAGER=${ENABLE_METRICS_MANAGER:-true}
 
 # Stack-specific image tags (override-able via env vars)

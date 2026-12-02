@@ -4,7 +4,7 @@
 global:
   # Image registry and tags
   registry: ''
-  tag: '2026.3.0-rc2'
+  tag: '2026.3.0-rc3'
   vssStackTag: ''
   smartNvrStackTag: '2026.3.0-rc2'
   # Single pull-policy override for the LVS, VSS, and Smart NVR application
