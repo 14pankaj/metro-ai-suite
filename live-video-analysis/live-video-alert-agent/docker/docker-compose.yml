@@ -4,7 +4,7 @@
 name: ${PROJECT_NAME:-live-video-alert-agent}
 services:
   ovms-download:
-    image: openvino/model_server:2026.2.1-gpu
+    image: openvino/model_server:2026.5.0-gpu
     container_name: ovms-download
     user: "0:0"
     environment:
@@ -28,7 +28,7 @@ services:
       - app_network
 
   ovms-vlm:
-    image: openvino/model_server:2026.2.1-gpu
+    image: openvino/model_server:2026.5.0-gpu
     container_name: ovms-vlm
     restart: unless-stopped
     depends_on:
@@ -69,7 +69,7 @@ services:
       - app_network
 
   ovms-llm:
-    image: openvino/model_server:2026.2.1-gpu
+    image: openvino/model_server:2026.5.0-gpu
     container_name: ovms-llm
     profiles:
       - adk-llm
