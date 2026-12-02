@@ -51,7 +51,7 @@ services:
     restart: unless-stopped
 
   ovms:
-    image: openvino/model_server:2026.4.0
+    image: openvino/model_server:2026.5.0
     profiles:
       - reasoning
     command:
