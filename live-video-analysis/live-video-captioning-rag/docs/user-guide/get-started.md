@@ -78,7 +78,7 @@ This script sets the following important values:
 | `LLM_DEVICE` | `CPU` | Target device for LLM inference runtime (for example `CPU`, `GPU`, or `NPU`). |
 | `MAX_TOKENS` | `1024` | Maximum number of generated output tokens per response. |
 | `TOP_K` | `1` | Number of top retrieved context entries used during RAG answering. |
-| `SCORE_THRESHOLD` | `0.5` | Minimum retrieval similarity score required to include context. |
+| `SCORE_THRESHOLD` | `0.5` | Minimum similarity score a stored caption embedding must reach against the question to be returned as context. This filters the retrieved *captions*, not the submitted question. If no stored caption meets the threshold, the chatbot receives no scene context, even when captions are being generated and stored successfully. See [Chatbot Returns no Scene Context](#chatbot-returns-no-scene-context-but-captions-are-being-generated) below. |
 | `MAX_PROMPT_LEN` | `1024` | Maximum token limit accepted by the LLM pipeline on NPU devices. |
 | `VDMS_HOST` | `vdms-vector-db` | Hostname of the VDMS vector database service used by the app. |
 | `VDMS_VDB_HOST` | `vdms-vector-db` | Vector DB hostname used by compatibility paths in the backend stack. |
@@ -171,10 +171,16 @@ Follow these steps to use the application:
 
    From another machine on the network, use `http://<HOST_IP>:4173` instead.
 2. Start a captioning run with a valid RTSP stream.
-3. Confirm that captions are being generated.
+3. Confirm that captions are being generated. Caption generation is a prerequisite for useful chatbot answers: the chatbot can only retrieve context from captions that have already been stored.
 4. Click the `chat icon` in the top bar (visible only when embedding is enabled).
 5. This opens the Live Caption RAG chatbot.
-6. Use the chat panel to ask questions based on the generated scene captions.
+6. Use the chat panel to ask questions based on the generated scene captions. Prefer questions that reuse specific words or objects visible in the recent captions, for example:
+
+   ```text
+   What is happening near the dishes and bowls?
+   ```
+
+   Broad or vague questions (for example, "What is happening in the scene?" or "What context?") produce a lower similarity score against stored captions and are more likely to fall below `SCORE_THRESHOLD`, resulting in an answer with no retrieved context even though captions exist.
 
 ### 6. Stop the application
 
@@ -205,6 +211,25 @@ docker compose down
    ```bash
    docker volume rm live-video-caption_vdms-db
    ```
+
+### Chatbot Returns no Scene Context but Captions are Being Generated
+
+An answer stating that no context is available does not necessarily mean ingestion or a service has
+failed. `SCORE_THRESHOLD` filters which *stored captions* are similar enough to the question to be
+returned as context; it does not filter or rewrite the question itself. If none of the stored
+captions reach the threshold, the chatbot answers with no scene context even though embeddings are
+present and all services are healthy.
+
+- First, rule out an ingestion or service failure using the steps in
+  [Embeddings are Not Being Stored](#embeddings-are-not-being-stored). If embeddings are present
+  and services are healthy, the empty result is most likely caused by the question being too broad
+  or not reusing words/objects from the captions.
+- Rephrase the question to reference specific objects, actions, or details that are likely to
+  appear in recent captions (see the example in [Access the Application](#5-access-the-application)).
+- If questions still return no context, you can lower `SCORE_THRESHOLD` in `.env` and restart the
+  application. This increases the chance of retrieving a caption, but it also increases the chance
+  of retrieving a less relevant one: lowering the threshold trades retrieval coverage for retrieval
+  relevance, and is not a guaranteed fix for every question.
 
 ## Advanced paths
 
