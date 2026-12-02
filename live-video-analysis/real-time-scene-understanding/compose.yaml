@@ -110,7 +110,7 @@ services:
       start_period: 30s
 
   real-time-scene-understanding:
-    image: ${REGISTRY:-}real-time-scene-understanding:${TAG:-2026.3.0-rc2}
+    image: ${REGISTRY:-}real-time-scene-understanding:${TAG:-2026.3.0-rc3}
     build:
       context: ./app
       dockerfile: Dockerfile
