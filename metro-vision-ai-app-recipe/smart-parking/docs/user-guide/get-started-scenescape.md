@@ -48,10 +48,16 @@ By following this guide, you will learn how to:
 > IP address : `./install.sh smart-parking ss <HOST_IP>` (replace `<HOST_IP>` with your target IP address).
 
 > [!NOTE]
-> To switch back to the default Smart Parking application, stop the application with `docker compose down`
+> To switch back to the default Smart Parking application, stop the application with `docker compose down -v`
 > and run `./install.sh smart-parking`. This removes the SceneScape settings from the `.env` file.
 
 ## Run the Application
+
+> [!NOTE]
+> To use the Ubuntu 26 based DL Streamer Pipeline Server image, edit the `.env` file in this
+> directory before starting the application:
+>
+> Change the suffix in 'DLSTREAMER_PIPELINE_SERVER_IMAGE' from "ubuntu24" to "ubuntu26".
 
 1. **Start the Application**:
    - Export the SceneScape admin password as an environment variable:

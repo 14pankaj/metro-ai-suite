@@ -78,10 +78,10 @@ Key variables in the `.env` file:
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `PUBLIC_HOSTNAME` | Detected from the `hostname` | The hostname used to build the default web and API URLs, and TLS certificate Subject Alternative Names (SANs) |
+| `HOST_IP` | Detected primary IPv4 address of the host | The IP address used to build the default web and API URLs, and TLS certificate Subject Alternative Names (SANs) |
 | `API_BASE_URL` | `https://localhost/api/v1` | Host-local Scenescape API base URL used by the setup and helper scripts; override this when running the helper scripts from another machine |
-| `SCENESCAPE_UI_URL` | `https://$PUBLIC_HOSTNAME` | Scenescape web UI URL printed by the setup |
-| `DASHBOARD_URL` | `http://$PUBLIC_HOSTNAME:$DASHBOARD_PORT` | Browser URL for the analytics dashboard |
+| `SCENESCAPE_UI_URL` | `https://$HOST_IP` | Scenescape web UI URL printed by the setup |
+| `DASHBOARD_URL` | `http://$HOST_IP:$DASHBOARD_PORT` | Browser URL for the analytics dashboard |
 | `SNAPSHOT_INTERVAL` | `10` | Seconds between narrator snapshots |
 | `DASHBOARD_PORT` | `7000` | Host port for the analytics dashboard |
 | `MODEL_NAME` | `smartbuilding-int8` | Detection model variant; set to `smartbuilding-fp16` for FP16 |

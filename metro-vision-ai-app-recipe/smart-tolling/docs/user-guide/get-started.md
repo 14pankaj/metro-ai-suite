@@ -52,6 +52,12 @@ cd metro-vision-ai-app-recipe/
 
 Verify the variables in `.env` match your camera RTSP endpoints.
 
+> [!NOTE]
+> To use the Ubuntu 26 based DL Streamer Pipeline Server image, edit the `.env` file in this
+> directory before starting the application:
+>
+> Change the suffix in 'DLSTREAMER_PIPELINE_SERVER_IMAGE' from "ubuntu24" to "ubuntu26".
+
 ### 3. Create the .yml File
 
 Generate the `docker-compose.yml` file:

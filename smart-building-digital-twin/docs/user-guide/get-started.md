@@ -24,6 +24,12 @@ cd smart-building-digital-twin
 
 ## Run setup
 
+> [!NOTE]
+> To use the Ubuntu 26 based DL Streamer Pipeline Server image, edit the `.env.example` file in this
+> directory before starting the application:
+>
+> Change the suffix in 'DLSTREAMER_PIPELINE_SERVER_IMAGE' from "ubuntu24" to "ubuntu26"
+
 From the project root, run:
 
 ```bash
@@ -74,13 +80,13 @@ After setup completes, you can access these runtime endpoints:
 - Scenescape web UI: `SCENESCAPE_UI_URL` from `.env` (accept the self-signed certificate)
   This is the Scenescape management interface for the simulated building scene.
   You can use the interface to edit object classes, camera transforms, and regions.
-  Its default is https://PUBLIC_HOSTNAME; the browser must accept the generated self-signed
+  Its default is https://HOST_IP; the browser must accept the generated self-signed
   certificate. The setup output provides the admin credentials.
 
 - Analytics dashboard: `DASHBOARD_URL` from `.env`
   This is a separate custom FastAPI web UI served by scripts/dashboard.py. It displays live scene state,
   people, bag, and door counts, region occupancy, system telemetry, narrated events, alerts,
-  and camera snapshots. Its default is http://PUBLIC_HOSTNAME:7000.
+  and camera snapshots. Its default is http://HOST_IP:7000.
 
 ## Next Steps
 
