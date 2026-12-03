@@ -1,11 +1,8 @@
 # Gas Detection (Multimodal) — Use Case
 
 Fused image + sensor classification for the gas-detection dataset (Mendeley),
-reusing logic ported from the upstream reference implementation
-([intel/predictive-maintenance-pipeline](https://github.com/intel/predictive-maintenance-pipeline))
-and plugged into this repo's detection-service, with the image branch now
-running as a real DL Streamer `gvaclassify` pipeline (mirroring
-`pipeline-defect-detection`'s `gvadetect` pipeline).
+using a trained image classifier through DL Streamer `gvaclassify`, a sensor
+MLP through OpenVINO Runtime, and weighted late fusion.
 
 > **Use-case name vs. folder**: the use case is named `gas-detection` (pass
 > `--use-case gas-detection` to `setup.sh`, `scripts/download_llm_model.sh`,
@@ -14,55 +11,27 @@ running as a real DL Streamer `gvaclassify` pipeline (mirroring
 > `.env_gas-detection` file; `configs/agents.yaml`'s `use_case_id` and the
 > prompt file (`prompts/gas-detection.txt`) use the same name.
 
-## Status: trained image artifact required before deployment
+## Pipeline overview
 
-**What works today** (see `docs/user-guide/multimodal-pipeline-plan.md` for
-full history):
+DL Streamer classifies each frame of `datastream.mp4`. The detection service
+uses `frame_manifest.json` to match each frame to its source image and sensor
+CSV row, runs the sensor MLP, and combines the image and sensor probabilities
+with weights of 0.6 and 0.4. Fused results are stored with per-modality
+confidence values, then a batch-complete event triggers the agent workflow.
 
-- `configs/pipeline-server-config.json` — `gas_detection_multimodal`/`_gpu`/`_npu`
-  pipeline definitions running `gvaclassify` (whole-frame classification,
-  `inference-region=full-frame`) over the generated `datastream.mp4`,
-  publishing per-frame results to a dedicated MQTT topic
-  (`apm/gas-image-classifications`).
-- `services/detection-service/src/utility/{sensor_classifier,fusion,
-  dlstreamer_mqtt_collector}.py` — ported/unit-tested inference/fusion logic,
-  plus an ephemeral MQTT collector that gathers one run's worth of per-frame
-  classifications without ever writing them to storage-service on their own.
-- `services/detection-service/src/utility/multimodal_runner.py` — config-driven
-  orchestrator: runs the DL Streamer pipeline over the video once, re-joins
-  each frame to its source image filename via `frame_manifest.json`
-  (frame_id -> filename, written alongside the video by
-  `scripts/download_and_prep_data.py`), classifies the paired sensor row,
-  fuses per sample, and persists results to storage-service via the additive
-  `image_confidence`, `sensor_confidence`, `sensor_raw_json`, `source` columns.
-- `POST /detection/run-multimodal` on detection-service — same
-  single-run-lock / "batch-complete" MQTT handoff contract as the existing
-  `POST /detection/run` (video) path, so the agent-service reacts identically
-  regardless of which path produced a batch.
-- The sensor model is checked in at `models/sensor_mlp/`. The trained image
-  classifier is **not distributed in this checkout**. Prepare it as described
-  below; a generic YOLO11n detector cannot classify gas types. Historical
-  accuracy figures do not validate a newly trained model.
-- Full stack deployable via `setup.sh --use-case gas-detection`:
-  storage-service, detection-service (with the multimodal endpoint),
-  agent-service (rule-based fallback reasoning), ui-service, nginx,
-  dlstreamer-pipeline-server. Runtime health does not establish model accuracy.
-
-**Not yet done**:
-
-- UI (`ui-service`) has no dedicated surface for per-modality confidence yet
-  — trigger a run via `curl` (see below) until that's built.
-- Validate the trained export and a real DL Streamer/MQTT run on target hardware.
-  Fusion requires all four normalized probabilities; missing, malformed, or
-  mismatched outputs fail the run rather than approximating a vector from top-1.
+Fusion requires all four normalized image probabilities. Missing, malformed,
+or mismatched outputs fail the run rather than substituting a confidence value.
+Validate the trained model and the complete pipeline on the target hardware
+before deployment; service health alone does not establish prediction accuracy.
 
 ## Prepare the trained image classifier
 
-The upstream [training recipe](https://github.com/intel/predictive-maintenance-pipeline/blob/3ec0a9bb3ef49ac8042dfe18804f6bf8f895d1e3/docs/user-guide/training_recipe.md)
-uses YOLOv8s **classification**, 640×640 images, and 50 epochs. At the reviewed
-revision, upstream publishes class metadata but no gas XML/BIN/checkpoint and
-has no release assets. Therefore this repository does not automatically
-download or claim to supply trained gas weights.
+The sensor model is included at `models/sensor_mlp/`. The trained image classifier
+is **not included** and must be trained or supplied before deployment. A generic
+YOLO detector cannot replace it.
+
+The following commands train a YOLOv8s classifier with 640×640 images and export
+it to OpenVINO IR.
 
 Run the dataset preparation below first. Then, from the component root, create
 a dedicated training environment:
@@ -77,8 +46,8 @@ python apps/gas-detection-multimodal/prepare_model.py dataset \
 
 The adapter copies the existing train/validation split into the class-directory
 layout Ultralytics requires, preserving the flat inference validation directory
-and frame manifest. Unlike the upstream example, `data` below is the **parent**
-of both `train/` and `val/`. Each split must contain Mixture, NoGas, Perfume, Smoke.
+and frame manifest. The `data` argument below is the **parent** of both `train/`
+and `val/`. Each split must contain Mixture, NoGas, Perfume, Smoke.
 
 Explicitly launch training only on suitable, available hardware:
 
@@ -96,10 +65,10 @@ python apps/gas-detection-multimodal/prepare_model.py install \
 python apps/gas-detection-multimodal/prepare_model.py validate
 ```
 
-This intentionally initializes the upstream YOLOv8s-cls architecture from YAML
+This initializes the YOLOv8s-cls architecture from YAML
 instead of downloading/deserializing an unverified pretrained checkpoint. Only
 load checkpoints produced by your own trusted training job. Training from scratch
-can require more epochs and does **not** promise upstream accuracy. Review the
+can require more epochs; 50 epochs does not guarantee acceptable accuracy. Review the
 held-out confusion matrix/per-class recall and establish acceptance criteria
 before deployment. Retain the dataset split, package versions (`pip freeze`),
 training arguments, checkpoint hashes, and validation report for reproducibility;
