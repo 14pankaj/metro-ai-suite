@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: (C) 2026 Intel Corporation
 # SPDX-License-Identifier: Apache-2.0
-# Reclaim fragmented memory / GPU-pinned system RAM
+# Release GPU-pinned system RAM left behind after the GPU workloads stop
 #
 # drop_caches / swapoff only clear the page cache and swap.
 # They cannot release GPU/IOMMU-pinned memory (it is neither cache nor swap).
@@ -9,28 +9,36 @@
 #   1) Stop all GPU-using containers and reload the xe / intel_vpu drivers
 #   2) Reboot
 #
-# By default, this script performs gentle cleanup only (drop_caches + optional swap cycling).
+# By default, this script drops the page/dentry/inode caches and cycles swap.
 # To reload GPU drivers, use --reload-gpu[ --hard]:
 #
-#   --reload-gpu        : Soft mode -- modprobe -r xe/intel_vpu; reports an error if
-#                         gnome-shell holds the driver (does not terminate the desktop;
+#   --reload-gpu        : Soft mode -- stops ALL running docker containers, then
+#                         modprobe -r xe/intel_vpu; reports an error if gnome-shell
+#                         holds the driver (does not terminate the desktop;
 #                         suitable after manually switching the local session to a TTY).
-#   --reload-gpu --hard : Hard mode -- run the reload in a separate system.slice scope,
-#                         then isolate multi-user.target to stop the desktop, reload the
-#                         drivers, and isolate graphical.target to restore the desktop.
+#   --reload-gpu --hard : Hard mode -- stops ALL running docker containers, then runs
+#                         the reload in a separate system.slice scope: isolate
+#                         multi-user.target to stop the desktop, reload the drivers,
+#                         and isolate graphical.target to restore the desktop.
+#                         - Local desktop sessions end; unsaved work is lost
 #                         - Remote SSH sessions are unaffected; logs remain visible
 #                         - Local gnome-terminal is terminated, but the script continues
 #                           in the separate scope. Use journalctl -u gpu-reload.scope
 #                           afterward to view the complete output.
 #
+# Swap is also cycled (swapoff -a && swapon -a) when more than 128 MB is in use.
+# swapon -a only re-enables swap listed in /etc/fstab, so the script records the
+# active swap before cycling and re-enables any that is missing afterwards
+# (e.g. a swap file enabled manually with `swapon`).
+#
 # Usage:
-#   ./clear_mem_fragments.sh                       # Gentle: drop_caches (+ optional swap cycling)
-#   ./clear_mem_fragments.sh --reload-gpu          # + xe/intel_vpu reload (fails if held by the desktop)
-#   ./clear_mem_fragments.sh --reload-gpu --hard   # + isolate multi-user, unload drivers, restore desktop
+#   ./release_gpu_memory.sh                       # drop_caches + swap cycling
+#   ./release_gpu_memory.sh --reload-gpu          # + xe/intel_vpu reload (fails if held by the desktop)
+#   ./release_gpu_memory.sh --reload-gpu --hard   # + isolate multi-user, unload drivers, restore desktop
 #
 # sudo credentials:
-#   The script first primes sudo, preferring $SUDO_PWD (usually exported in ~/.bashrc).
-#   If unavailable, it prompts once and saves the password to ~/.bashrc for future use.
+#   The script asks for your sudo password once, if it is not already cached.
+#   The password is never stored.
 
 set -e
 
@@ -41,7 +49,7 @@ for arg in "$@"; do
     --reload-gpu) RELOAD_GPU=1 ;;
     --hard) HARD_MODE=1 ;;
     -h|--help)
-      sed -n '2,30p' "$0"
+      sed -n '2,41p' "$0"
       exit 0 ;;
     *) echo "Unknown arg: $arg" >&2; exit 2 ;;
   esac
@@ -52,76 +60,11 @@ if [ "$HARD_MODE" = "1" ] && [ "$RELOAD_GPU" != "1" ]; then
   exit 2
 fi
 
-# ------------------------------------------------------------
-# Prime sudo credentials
-# Prefer $SUDO_PWD (exported in ~/.bashrc); otherwise prompt once and save it to bashrc.
-# Once primed, sudo caches credentials (15 minutes by default), avoiding further prompts.
-# ------------------------------------------------------------
-prime_sudo() {
-  # Root does not need sudo.
-  if [ "$(id -u)" = "0" ]; then
-    return 0
-  fi
+# Ask for the sudo password once; sudo caches it (15 minutes by default).
+if [ "$(id -u)" != "0" ]; then
+  sudo -v || { echo "[sudo] authentication failed, aborting" >&2; exit 1; }
+fi
 
-  # Try reading from the environment.
-  local pwd_from_env="${SUDO_PWD:-}"
-
-  # If the current shell has not exported it but ~/.bashrc contains export SUDO_PWD=...
-  # Non-interactive bash does not source .bashrc; read the literal value directly.
-  if [ -z "$pwd_from_env" ] && [ -f "${HOME}/.bashrc" ]; then
-    pwd_from_env=$(grep -E '^[[:space:]]*export[[:space:]]+SUDO_PWD=' "${HOME}/.bashrc" 2>/dev/null \
-      | tail -n 1 \
-      | sed -E 's/^[[:space:]]*export[[:space:]]+SUDO_PWD=//; s/^"//; s/"$//; s/^'\''//; s/'\''$//' \
-      || true)
-  fi
-
-  if [ -n "$pwd_from_env" ]; then
-    if echo "$pwd_from_env" | sudo -S -v -p "" 2>/dev/null; then
-      echo "[sudo] credential primed from \$SUDO_PWD"
-      return 0
-    else
-      echo "[sudo] \$SUDO_PWD appears wrong; falling back to interactive prompt" >&2
-    fi
-  fi
-
-  # Prompt once and save to ~/.bashrc for future use.
-  echo "[sudo] \$SUDO_PWD not found; enter sudo password (will be saved to ~/.bashrc):"
-  local pwd_in
-  # -s silent, -r no escape interpretation
-  read -rsp "sudo password: " pwd_in
-  echo
-  if [ -z "$pwd_in" ]; then
-    echo "[sudo] empty password, aborting" >&2
-    exit 1
-  fi
-  if ! echo "$pwd_in" | sudo -S -v -p "" 2>/dev/null; then
-    echo "[sudo] password rejected by sudo, aborting" >&2
-    exit 1
-  fi
-  echo "[sudo] credential verified"
-
-  # Persist to ~/.bashrc, removing duplicate entries.
-  local bashrc="${HOME}/.bashrc"
-  if [ -w "$bashrc" ] || [ ! -e "$bashrc" ]; then
-    # Remove existing SUDO_PWD lines to avoid accumulating entries.
-    if [ -f "$bashrc" ]; then
-      sed -i.bak '/^[[:space:]]*export[[:space:]]\+SUDO_PWD=/d' "$bashrc"
-    fi
-    # Wrap in single quotes; escape embedded single quotes as '\''.
-    local escaped
-    escaped=$(printf '%s' "$pwd_in" | sed "s/'/'\\\\''/g")
-    {
-      echo ""
-      echo "# Added by clear_mem_fragments.sh on $(date -Iseconds)"
-      echo "export SUDO_PWD='${escaped}'"
-    } >> "$bashrc"
-    echo "[sudo] saved to ${bashrc} (remove the line manually if you regret)"
-  else
-    echo "[sudo] ~/.bashrc not writable; credential not persisted" >&2
-  fi
-}
-
-prime_sudo
 
 # Keep sudo credentials valid in a background loop until the main script exits.
 keep_sudo_alive() {
@@ -248,24 +191,29 @@ BODY
 }
 
 # ------------------------------------------------------------
-# Gentle cleanup: drop_caches + swap cycling
+# drop_caches, swap cycling, optional GPU reload
 # ------------------------------------------------------------
 
 print_mem_top5 "BEFORE cleanup"
 
-echo "[1/3] sync + drop page/dentry/inode caches"
+echo "sync + drop page/dentry/inode caches"
 sync
 echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null
 
-echo "[2/3] check free vs swap-used before cycling swap"
-free -h
-
 used_swap_kb=$(awk '/^SwapTotal/{t=$2} /^SwapFree/{f=$2} END{print t-f}' /proc/meminfo)
 if [ "${used_swap_kb:-0}" -gt 131072 ]; then
-  echo "[3/3] swapoff/on to defrag swap (${used_swap_kb} kB in use)"
-  sudo swapoff -a && sudo swapon -a
+  echo "swapoff/on to defrag swap (${used_swap_kb} kB in use)"
+  mapfile -t active_swap < <(swapon --noheadings --show=NAME)
+  sudo swapoff -a || echo "[swap] swapoff -a did not complete; restoring swap" >&2
+  sudo swapon -a || true
+  for dev in "${active_swap[@]}"; do
+    if ! swapon --noheadings --show=NAME | grep -qxF "$dev"; then
+      echo "[swap] re-enabling $dev (not in /etc/fstab)"
+      sudo swapon "$dev" || echo "[swap] failed to re-enable $dev; run: sudo swapon $dev" >&2
+    fi
+  done
 else
-  echo "[3/3] swap use < 128 MB, skipping swapoff/on"
+  echo "swap use < 128 MB, skipping swapoff/on"
 fi
 
 if [ "$RELOAD_GPU" = "1" ]; then

@@ -304,6 +304,32 @@ To use a bundled use case, ask the connected agent to register a monitor with it
 
 Furthermore, you can simply describe your requirements to an agent to create a customized use case without restarting the core services. See [Register a New Use Case](./how-to-guides/register-new-use-case.md) for the complete registration workflow.
 
+## Uninstallation
+
+To stop and remove all four containers, the network, and the named volumes, run:
+
+```bash
+bash setup_docker.sh --down
+```
+
+To stop only the application tier and keep `model-serving-llm-scaler` running (avoids a model reload), use `--light-down` instead.
+
+Neither option deletes host data, model files, or caches. See [Data directory](#data-directory) for the runtime layout and [Docker Setup Script Reference](./how-to-guides/setup-docker.md) for details.
+
+> [!NOTE]
+>
+> After `--down`, `free` may still show high memory usage.
+> This is expected: the GPU driver keeps freed pages in a pool, and this memory is reusable, so you can ignore it.
+> To release it immediately, reboot, or run the following from an SSH session or a TTY:
+>
+> ```bash
+> bash scripts/helpers/release_gpu_memory.sh --reload-gpu --hard
+> ```
+>
+> This stops all Docker containers and the desktop (unsaved work is lost), reloads the GPU driver, and restores the desktop; log in again afterwards.
+> If the driver is still in use, reboot instead.
+
+
 ## Build the service images from source
 
 All three application images use `TAG`: [intel/multilevel-video-understanding](https://hub.docker.com/r/intel/multilevel-video-understanding), [intel/smart-community-mcp-server](https://hub.docker.com/r/intel/smart-community-mcp-server), and [intel/videostream-analytics](https://hub.docker.com/r/intel/videostream-analytics). Missing `latest` images are built locally; pinned tags use prebuilt images. The model serving uses `intel/llm-scaler-vllm:0.14.0-b8.3.2`.
