@@ -37,12 +37,14 @@ Downloads and converts the LLM configured for <use-case> (via LLM_MODEL_NAME,
 LLM_DEVICE, LLM_WEIGHT_FORMAT in apps/<dir>/.env_<use-case>) to OVMS
 format using the model-download microservice, then writes LLM_MODEL_PATH back
 into that env file. Pipeline defect detection uses its pinned Hugging Face
-detector without conversion; other use cases retain the YOLO11 download
+detector without conversion; gas detection validates its locally trained
+classifier (see apps/gas-detection-multimodal/README.md).
+Other use cases retain the YOLO11 download
 configured by YOLO_MODEL_NAME and YOLO_PRECISION.
 
 Options:
   --use-case <name>   Use case name, i.e. the <name> in apps/<dir>/.env_<name> (required)
-  --detector-only     Prepare only the HF pipeline detector, without downloading an LLM
+  --detector-only     Prepare/validate only the vision model, without downloading an LLM
   -h, --help          Show this help message
 EOF
 }
@@ -64,8 +66,8 @@ if [[ -z "${USE_CASE}" ]]; then
     usage
     exit 1
 fi
-if [[ "${DETECTOR_ONLY}" == "true" && "${USE_CASE}" != "pipeline-defect-detection" ]]; then
-    err "--detector-only is supported for pipeline-defect-detection."
+if [[ "${DETECTOR_ONLY}" == "true" && "${USE_CASE}" != "pipeline-defect-detection" && "${USE_CASE}" != "gas-detection" ]]; then
+    err "--detector-only is supported for pipeline-defect-detection and gas-detection."
     exit 1
 fi
 
@@ -100,6 +102,8 @@ DOWNLOAD_DETECTOR=false
 if [[ "${USE_CASE}" == "pipeline-defect-detection" ]]; then
     DOWNLOAD_YOLO=false
     DOWNLOAD_DETECTOR=true
+elif [[ "${USE_CASE}" == "gas-detection" ]]; then
+    DOWNLOAD_YOLO=false
 fi
 
 if [[ "${DETECTOR_ONLY}" == "true" || "${LLM_MODE:-llm}" == "fallback" ]]; then
@@ -122,6 +126,15 @@ if command -v curl >/dev/null 2>&1; then
 else
     err "Required command not found: curl"
     exit 1
+fi
+
+# Validate before starting services; a generic YOLO detector is not a substitute.
+if [[ "${USE_CASE}" == "gas-detection" ]]; then
+    python3 "${USE_CASE_DIR}/prepare_model.py" validate
+    if [[ "${DOWNLOAD_LLM}" == "false" ]]; then
+        log "Gas classifier is ready. No model-download service is required."
+        exit 0
+    fi
 fi
 
 if [[ "${DOWNLOAD_LLM}" == "true" && "${LLM_DEVICE}" == "NPU" && "${LLM_WEIGHT_FORMAT}" != "int4" ]]; then

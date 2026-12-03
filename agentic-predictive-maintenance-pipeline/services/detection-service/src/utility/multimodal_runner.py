@@ -30,6 +30,7 @@ reference config.
 
 import json
 import logging
+import math
 from pathlib import Path
 
 from . import dlstreamer_client
@@ -78,15 +79,11 @@ def _image_probs_from_classifications(
     """Map each collected per-frame classification back to its source image
     filename (via ``manifest``) and to a per-class probability vector.
 
-    Prefers the DL Streamer classifier's raw per-class ``probabilities`` when
-    present; otherwise approximates a probability vector from the top-1
-    ``label``/``confidence`` (predicted class gets ``confidence``, the rest
-    share ``1 - confidence`` uniformly) since ``gvaclassify`` may only expose
-    the winning label, not the full softmax vector.
+    Requires the classifier's full probability vector. A detector label or
+    top-1-only result cannot supply the image evidence needed for late fusion.
     """
     ordered_labels = [class_names[i] for i in sorted(class_names)]
     n_classes = len(ordered_labels)
-    label_to_index = {label: i for i, label in enumerate(ordered_labels)}
 
     image_probs: dict[str, list[float]] = {}
     for record in classifications:
@@ -95,19 +92,26 @@ def _image_probs_from_classifications(
             log.warning("No manifest entry for frame_id=%s — skipping", record["frame_id"])
             continue
 
-        if record.get("probabilities") and len(record["probabilities"]) == n_classes:
-            image_probs[filename] = list(record["probabilities"])
-            continue
-
-        idx = label_to_index.get(record["label"])
-        confidence = record.get("confidence", 0.0)
-        if idx is None:
-            image_probs[filename] = [1.0 / n_classes] * n_classes
-            continue
-        remainder = (1.0 - confidence) / (n_classes - 1) if n_classes > 1 else 0.0
-        vec = [remainder] * n_classes
-        vec[idx] = confidence
-        image_probs[filename] = vec
+        if record.get("label") not in ordered_labels:
+            raise MultimodalRunError(
+                "Image output does not match the configured gas classes. "
+                "Use the trained gas classifier with gvaclassify, not a generic detector."
+            )
+        probabilities = record.get("probabilities")
+        if not isinstance(probabilities, list) or len(probabilities) != n_classes:
+            raise MultimodalRunError(
+                f"Image classification requires {n_classes} class probabilities. "
+                "Enable gvametaconvert add-tensor-data=true."
+            )
+        if any(
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+            or not 0.0 <= value <= 1.0
+            for value in probabilities
+        ) or not math.isclose(sum(probabilities), 1.0, abs_tol=1e-3):
+            raise MultimodalRunError("Image classification probabilities are invalid.")
+        image_probs[filename] = list(probabilities)
 
     return image_probs
 
@@ -162,6 +166,12 @@ def run_multimodal_classification(config: dict, device: str = "CPU") -> list[dic
     image_probs = _image_probs_from_classifications(classifications, manifest, class_names)
     if not image_probs:
         raise MultimodalRunError("No collected classifications could be matched to a manifest frame")
+    missing_samples = set(manifest.values()) - image_probs.keys()
+    if missing_samples:
+        raise MultimodalRunError(
+            f"Missing image classifications for {len(missing_samples)} manifest samples; "
+            "refusing to fuse an incomplete run."
+        )
     sample_ids = list(image_probs.keys())
     video_times_by_sample = {
         manifest[record["frame_id"]]: record.get("video_time_seconds")

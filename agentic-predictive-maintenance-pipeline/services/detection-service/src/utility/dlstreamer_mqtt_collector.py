@@ -61,24 +61,28 @@ def _extract_classification(payload: dict, fps: float = _DEFAULT_FPS) -> dict | 
     schema variations since the exact shape should be confirmed against a real
     running pipeline.
     """
-    if not isinstance(payload, dict) or "metadata" not in payload:
+    if not isinstance(payload, dict):
         return None
-    meta = payload["metadata"]
+    meta = payload.get("metadata", payload)
+    if not isinstance(meta, dict):
+        return None
     timestamp_ns = meta.get("timestamp", 0)
     frame_id = _timestamp_to_frame_id(timestamp_ns, fps)
 
     objects = meta.get("objects", [])
-    if not objects:
+    if not isinstance(objects, list) or not objects:
         return None
 
     # Whole-frame classification: take the first object's first tensor.
     obj = objects[0]
+    if not isinstance(obj, dict):
+        return None
     tensors = obj.get("tensors", [])
     label = None
     confidence = None
     probabilities = None
     for tensor in tensors:
-        if "label" in tensor or "confidence" in tensor:
+        if isinstance(tensor, dict) and "label" in tensor:
             label = tensor.get("label")
             confidence = tensor.get("confidence")
             # Raw per-class probability vector, if the DL Streamer version

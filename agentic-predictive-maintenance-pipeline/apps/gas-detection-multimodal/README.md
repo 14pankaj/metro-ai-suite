@@ -14,7 +14,7 @@ running as a real DL Streamer `gvaclassify` pipeline (mirroring
 > `.env_gas-detection` file; `configs/agents.yaml`'s `use_case_id` and the
 > prompt file (`prompts/gas-detection.txt`) use the same name.
 
-## Status: deployable via `setup.sh`, validated end-to-end
+## Status: trained image artifact required before deployment
 
 **What works today** (see `docs/user-guide/multimodal-pipeline-plan.md` for
 full history):
@@ -39,25 +39,103 @@ full history):
   single-run-lock / "batch-complete" MQTT handoff contract as the existing
   `POST /detection/run` (video) path, so the agent-service reacts identically
   regardless of which path produced a batch.
-- Trained models: `models/{image,sensor_mlp}/` (98.6% and 96.6% individual
-  validation accuracy; 97.5% fused).
+- The sensor model is checked in at `models/sensor_mlp/`. The trained image
+  classifier is **not distributed in this checkout**. Prepare it as described
+  below; a generic YOLO11n detector cannot classify gas types. Historical
+  accuracy figures do not validate a newly trained model.
 - Full stack deployable via `setup.sh --use-case gas-detection`:
   storage-service, detection-service (with the multimodal endpoint),
   agent-service (rule-based fallback reasoning), ui-service, nginx,
-  dlstreamer-pipeline-server — all verified healthy.
+  dlstreamer-pipeline-server. Runtime health does not establish model accuracy.
 
 **Not yet done**:
 
 - UI (`ui-service`) has no dedicated surface for per-modality confidence yet
   — trigger a run via `curl` (see below) until that's built.
-- The DL Streamer classification metadata schema (whole-frame ROI/tensor
-  shape, and whether raw per-class probabilities are available over MQTT vs.
-  only the top-1 label/confidence) should be confirmed against a real run in
-  this stack; `multimodal_runner.py` falls back to an approximated
-  probability vector from top-1 label/confidence if the full vector isn't
-  present.
+- Validate the trained export and a real DL Streamer/MQTT run on target hardware.
+  Fusion requires all four normalized probabilities; missing, malformed, or
+  mismatched outputs fail the run rather than approximating a vector from top-1.
+
+## Prepare the trained image classifier
+
+The upstream [training recipe](https://github.com/intel/predictive-maintenance-pipeline/blob/3ec0a9bb3ef49ac8042dfe18804f6bf8f895d1e3/docs/user-guide/training_recipe.md)
+uses YOLOv8s **classification**, 640×640 images, and 50 epochs. At the reviewed
+revision, upstream publishes class metadata but no gas XML/BIN/checkpoint and
+has no release assets. Therefore this repository does not automatically
+download or claim to supply trained gas weights.
+
+Run the dataset preparation below first. Then, from the component root, create
+a dedicated training environment:
+
+```bash
+python3 -m venv .venv-gas-training
+source .venv-gas-training/bin/activate
+python -m pip install -r apps/gas-detection-multimodal/requirements-model.txt
+python apps/gas-detection-multimodal/prepare_model.py dataset \
+    datasets/gas_detection/images datasets/gas_classification
+```
+
+The adapter copies the existing train/validation split into the class-directory
+layout Ultralytics requires, preserving the flat inference validation directory
+and frame manifest. Unlike the upstream example, `data` below is the **parent**
+of both `train/` and `val/`. Each split must contain Mixture, NoGas, Perfume, Smoke.
+
+Explicitly launch training only on suitable, available hardware:
+
+```bash
+yolo classify train model=yolov8s-cls.yaml pretrained=False \
+    data=datasets/gas_classification imgsz=640 epochs=50 batch=16 \
+    device=cpu seed=42 deterministic=True workers=0 \
+    project=runs/gas-classification name=train
+yolo classify val model=runs/gas-classification/train/weights/best.pt \
+    data=datasets/gas_classification imgsz=640 device=cpu
+yolo export model=runs/gas-classification/train/weights/best.pt \
+    format=openvino imgsz=640 batch=1 dynamic=False half=False int8=False
+python apps/gas-detection-multimodal/prepare_model.py install \
+    runs/gas-classification/train/weights/best_openvino_model/best.xml
+python apps/gas-detection-multimodal/prepare_model.py validate
+```
+
+This intentionally initializes the upstream YOLOv8s-cls architecture from YAML
+instead of downloading/deserializing an unverified pretrained checkpoint. Only
+load checkpoints produced by your own trusted training job. Training from scratch
+can require more epochs and does **not** promise upstream accuracy. Review the
+held-out confusion matrix/per-class recall and establish acceptance criteria
+before deployment. Retain the dataset split, package versions (`pip freeze`),
+training arguments, checkpoint hashes, and validation report for reproducibility;
+hardware/version differences can still affect results. Ultralytics has its own
+[license requirements](https://www.ultralytics.com/license).
+
+Alternatively, install a trusted, previously gas-trained Ultralytics IR with
+`prepare_model.py install /path/to/export.xml` (matching `.bin` required).
+The validator checks class-label metadata, input/output shape, and normalized
+probabilities on CPU probes; it does **not** certify provenance or accuracy.
+It refuses to overwrite existing model files. Never supply an untrusted IR.
+
+Both routes install `models/image/model.xml` and `models/image/model.bin`.
+The deployment contract is:
+
+- float32 NCHW `[1,3,640,640]`, RGB channels, pixel values divided by 255;
+- bilinear resize of the shortest image edge to 640, then center crop 640×640
+  (not letterbox/stretch; mean 0, standard deviation 1);
+- output `[1,4]` probabilities in **Mixture, NoGas, Perfume, Smoke** order;
+- the classification head already applies softmax: do not apply it again.
+
+These transforms follow Ultralytics 8.4.52 `classify_transforms`. Verify numerical
+agreement between the exported model and DL Streamer on representative frames.
+
+`scripts/download_llm_model.sh --use-case gas-detection --detector-only` validates
+the installed classifier without starting model-download. The normal gas command
+validates it **before** downloading the LLM; it never downloads YOLO11 weights.
+Activate the environment containing OpenVINO before running either command.
+`python3 apps/gas-detection-multimodal/prepare_model.py --check` is the lightweight,
+standard-library-only startup check: it validates IR shape, class metadata and
+weight-file bounds without compiling or running the model. It does not replace
+the `validate` command's numerical inference probes.
 
 ## Deploying
+
+Complete model preparation and validation above first.
 
 ```bash
 source setup.sh --use-case gas-detection

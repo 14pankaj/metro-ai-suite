@@ -1,0 +1,23 @@
+{
+    "json_schema_version": "2.2.0",
+    "input_preproc": [
+        {
+            "format": "image",
+            "precision": "FP32",
+            "params": {
+                "color_space": "RGB",
+                "resize": "aspect-ratio",
+                "crop": "central",
+                "range": [0.0, 1.0]
+            }
+        }
+    ],
+    "output_postproc": [
+        {
+            "converter": "label",
+            "attribute_name": "gas",
+            "method": "max",
+            "labels": ["Mixture", "NoGas", "Perfume", "Smoke"]
+        }
+    ]
+}
