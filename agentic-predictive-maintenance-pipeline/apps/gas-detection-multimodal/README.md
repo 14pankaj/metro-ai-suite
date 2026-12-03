@@ -33,13 +33,16 @@ YOLO detector cannot replace it.
 The following commands train a YOLOv8s classifier with 640×640 images and export
 it to OpenVINO IR.
 
-Run the dataset preparation below first. Then, from the component root, create
-a dedicated training environment:
+From the component root, prepare the gas dataset and create a dedicated training
+environment. The pipeline-defect dataset cannot be used for this classifier.
+Review [Dataset Attribution](#dataset-attribution) before downloading.
 
 ```bash
-python3 -m venv .venv-gas-training
-source .venv-gas-training/bin/activate
-python -m pip install -r apps/gas-detection-multimodal/requirements-model.txt
+make prepare-data USE_CASE=gas-detection \
+    DATASET_URL="https://data.mendeley.com/public-api/zip/zkwgkjkjn9/download/2" && \
+python3 -m venv .venv-gas-training && \
+source .venv-gas-training/bin/activate && \
+python -m pip install -r apps/gas-detection-multimodal/requirements-model.txt && \
 python apps/gas-detection-multimodal/prepare_model.py dataset \
     datasets/gas_detection/images datasets/gas_classification
 ```
@@ -49,21 +52,26 @@ layout Ultralytics requires, preserving the flat inference validation directory
 and frame manifest. The `data` argument below is the **parent** of both `train/`
 and `val/`. Each split must contain Mixture, NoGas, Perfume, Smoke.
 
-Explicitly launch training only on suitable, available hardware:
+After dataset preparation succeeds, launch training only on suitable, available
+hardware. The commands below stop if a preceding step fails:
 
 ```bash
 yolo classify train model=yolov8s-cls.yaml pretrained=False \
     data=datasets/gas_classification imgsz=640 epochs=50 batch=16 \
     device=cpu seed=42 deterministic=True workers=0 \
-    project=runs/gas-classification name=train
+    project=runs/gas-classification name=train && \
 yolo classify val model=runs/gas-classification/train/weights/best.pt \
-    data=datasets/gas_classification imgsz=640 device=cpu
+    data=datasets/gas_classification imgsz=640 device=cpu && \
 yolo export model=runs/gas-classification/train/weights/best.pt \
-    format=openvino imgsz=640 batch=1 dynamic=False half=False int8=False
+    format=openvino imgsz=640 batch=1 dynamic=False half=False int8=False && \
 python apps/gas-detection-multimodal/prepare_model.py install \
-    runs/gas-classification/train/weights/best_openvino_model/best.xml
+    runs/gas-classification/train/weights/best_openvino_model/best.xml && \
 python apps/gas-detection-multimodal/prepare_model.py validate
 ```
+
+Training must finish and produce `best.pt` before validation or export can run.
+If Ultralytics selects a new run directory such as `train2`, use the weights path
+reported by training in the validation, export, and installation commands.
 
 This initializes the YOLOv8s-cls architecture from YAML
 instead of downloading/deserializing an unverified pretrained checkpoint. Only
