@@ -44,34 +44,45 @@ python3 -m venv .venv-gas-training && \
 source .venv-gas-training/bin/activate && \
 python -m pip install -r apps/gas-detection-multimodal/requirements-model.txt && \
 python apps/gas-detection-multimodal/prepare_model.py dataset \
-    datasets/gas_detection/images datasets/gas_classification
+    datasets/gas_detection/images "$PWD/datasets/gas_classification"
 ```
 
 The adapter copies the existing train/validation split into the class-directory
 layout Ultralytics requires, preserving the flat inference validation directory
 and frame manifest. The `data` argument below is the **parent** of both `train/`
 and `val/`. Each split must contain Mixture, NoGas, Perfume, Smoke.
+Downloading the dataset alone does not create this layout: the
+`prepare_model.py dataset` command is required. If `datasets/gas_classification` was already
+prepared successfully, reuse it instead of running the adapter again.
 
 After dataset preparation succeeds, launch training only on suitable, available
-hardware. The commands below stop if a preceding step fails:
+hardware. Run the following block in the same shell from the component root.
+Absolute paths prevent Ultralytics settings from redirecting datasets and runs.
+A unique run name avoids reusing the checkpoint from an earlier attempt.
 
 ```bash
+DATA_DIR="$PWD/datasets/gas_classification"
+PROJECT_DIR="$PWD/runs/gas-classification"
+RUN_NAME="train-$(date +%Y%m%d-%H%M%S)-$$"
+WEIGHTS_DIR="$PROJECT_DIR/$RUN_NAME/weights"
+
+test -d "$DATA_DIR/train" && test -d "$DATA_DIR/val" && \
 yolo classify train model=yolov8s-cls.yaml pretrained=False \
-    data=datasets/gas_classification imgsz=640 epochs=50 batch=16 \
+    data="$DATA_DIR" imgsz=640 epochs=50 batch=16 \
     device=cpu seed=42 deterministic=True workers=0 \
-    project=runs/gas-classification name=train && \
-yolo classify val model=runs/gas-classification/train/weights/best.pt \
-    data=datasets/gas_classification imgsz=640 device=cpu && \
-yolo export model=runs/gas-classification/train/weights/best.pt \
+    project="$PROJECT_DIR" name="$RUN_NAME" && \
+yolo classify val model="$WEIGHTS_DIR/best.pt" \
+    data="$DATA_DIR" imgsz=640 device=cpu && \
+yolo export model="$WEIGHTS_DIR/best.pt" \
     format=openvino imgsz=640 batch=1 dynamic=False half=False int8=False && \
 python apps/gas-detection-multimodal/prepare_model.py install \
-    runs/gas-classification/train/weights/best_openvino_model/best.xml && \
+    "$WEIGHTS_DIR/best_openvino_model/best.xml" && \
 python apps/gas-detection-multimodal/prepare_model.py validate
 ```
 
 Training must finish and produce `best.pt` before validation or export can run.
-If Ultralytics selects a new run directory such as `train2`, use the weights path
-reported by training in the validation, export, and installation commands.
+The chained commands stop if a preceding step fails. The checkpoint and export
+paths refer to the unique training run created by this block.
 
 This initializes the YOLOv8s-cls architecture from YAML
 instead of downloading/deserializing an unverified pretrained checkpoint. Only
@@ -131,7 +142,7 @@ curl -X POST http://localhost:8080/api/detection/run-multimodal \
 Check status and results:
 
 ```bash
-curl http://localhost:8080/api/detection/status/<run_id>
+curl "http://localhost:8080/api/detection/status/<run_id>"
 curl "http://localhost:8080/api/storage/detections?limit=10"
 ```
 
