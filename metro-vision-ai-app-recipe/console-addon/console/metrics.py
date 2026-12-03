@@ -109,6 +109,7 @@ def collect_metrics():
     ])
     cpu_freq = _prom_first([
         "avg(qmmd_cpu_frequency_hertz)/1000000",
+        "avg(cpu_frequency_avg_frequency_hz)/1000000",
         "avg(cpu_frequency_avg_frequency)/1000",
     ])
     gpu_percent = _gpu_percent(engines)
@@ -117,8 +118,8 @@ def collect_metrics():
     gpu_freq = _prom_first(["max(qmmd_gpu_actual_frequency_hertz)/1000000", "max(gpu_frequency)"])
     gpu_power = _clamp_power(_prom_first(["max(qmmd_gpu_power_watts)", "max(gpu_power)"]))
     npu_percent = _prom_first(["max(qmmd_npu_utilization_ratio)*100", "avg(npu_utilization)"])
-    npu_mem_used = _prom_first(["max(qmmd_npu_memory_used_bytes)", "max(npu_memory_mb)*1000000"])
-    npu_power = _clamp_power(_prom_first(["max(qmmd_npu_power_watts)", "max(npu_power)"]))
+    npu_mem_used = _prom_first(["max(qmmd_npu_memory_used_bytes)", "max(npu_memory_bytes)", "max(npu_memory_mb)*1000000"])
+    npu_power = _clamp_power(_prom_first(["max(qmmd_npu_power_watts)", "max(npu_power_w)", "max(npu_power)"]))
     mem_percent = _prom_first(["avg(qmmd_memory_utilization_ratio)*100", "avg(mem_used_percent)"])
     mem_used = _prom_first(["max(qmmd_memory_used_bytes)", "max(mem_used)"])
     mem_total = _prom_first(["max(qmmd_memory_total_bytes)", "max(mem_total)"])
