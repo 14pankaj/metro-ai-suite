@@ -300,6 +300,20 @@ case "${ACTION}" in
         export USE_CASE_MODELS_DIR="${USE_CASE_DIR}/models"
         export USE_CASE_RESOURCES_DIR="${USE_CASE_DIR}/resources"
 
+        if [ "${USE_CASE}" = "gas-detection" ] && [ "${CONFIG_ONLY}" != "true" ]; then
+            for model_file in model.xml model.bin; do
+                if [ ! -s "${USE_CASE_MODELS_DIR}/image/${model_file}" ]; then
+                    echo -e "${RED}ERROR: The trained gas image classifier is missing (${model_file}).${NC}" >&2
+                    echo -e "${YELLOW}Follow the model preparation steps in ${USE_CASE_DIR}/README.md before deploying.${NC}" >&2
+                    echo -e "${YELLOW}A generic YOLO detector cannot replace the four-class gas classifier.${NC}" >&2
+                    return 1 2>/dev/null || exit 1
+                fi
+            done
+            python3 "${USE_CASE_DIR}/prepare_model.py" --check || {
+                return 1 2>/dev/null || exit 1
+            }
+        fi
+
         LLM_DEVICE_NORMALIZED="${LLM_DEVICE:-CPU}"
         LLM_DEVICE_NORMALIZED="${LLM_DEVICE_NORMALIZED^^}"
         AVAILABLE_DEVICES="CPU"

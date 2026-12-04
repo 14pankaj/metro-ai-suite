@@ -124,8 +124,10 @@ def test_run_multimodal_classification_fuses_both_branches(sample_config, monkey
     import src.utility.multimodal_runner as runner_mod
 
     _patch_pipeline(monkeypatch, runner_mod, records=[
-        {"frame_id": 0, "label": "Smoke", "confidence": 0.85, "probabilities": None},
-        {"frame_id": 1, "label": "NoGas", "confidence": 0.8, "probabilities": None},
+        {"frame_id": 0, "label": "Smoke", "confidence": 0.85,
+         "probabilities": [0.05, 0.05, 0.05, 0.85]},
+        {"frame_id": 1, "label": "NoGas", "confidence": 0.8,
+         "probabilities": [0.1, 0.8, 0.05, 0.05]},
     ])
 
     results = run_multimodal_classification(sample_config, device="CPU")
@@ -133,14 +135,14 @@ def test_run_multimodal_classification_fuses_both_branches(sample_config, monkey
     assert len(results) == 2
     smoke_result = next(r for r in results if r["source"] == "img_Smoke.jpg")
     assert smoke_result["label"] == "Smoke"
-    assert "image_confidence" in smoke_result
-    assert "sensor_confidence" in smoke_result
+    assert smoke_result["image_confidence"] == pytest.approx(0.85)
+    assert smoke_result["sensor_confidence"] == pytest.approx(0.7)
+    assert smoke_result["confidence"] == pytest.approx(0.79)
     assert smoke_result["sensor_raw_json"] == json.dumps({"MQ2": 1.0})
 
 
 def test_run_multimodal_classification_prefers_raw_probabilities(sample_config, monkeypatch):
-    """When the collector reports a full per-class probability vector, it's
-    used directly instead of the top-1 label/confidence approximation."""
+    """Fusion uses the full vector, not a reconstruction from top-1 confidence."""
     import src.utility.multimodal_runner as runner_mod
 
     _patch_pipeline(monkeypatch, runner_mod, records=[
@@ -152,6 +154,61 @@ def test_run_multimodal_classification_prefers_raw_probabilities(sample_config, 
 
     results = run_multimodal_classification(sample_config, device="CPU")
     assert len(results) == 2
+    assert results[0]["image_confidence"] == pytest.approx(0.87)
+    assert results[0]["confidence"] == pytest.approx(0.802)
+
+
+@pytest.mark.parametrize("probabilities", [
+    None, [], [0.5, 0.5], [0.1] * 80,
+    [0.1, 0.1, 0.1, float("nan")],
+    [0.1, 0.1, 0.1, float("inf")],
+    [-0.1, 0.1, 0.1, 0.9],
+    [0.1, 0.1, 0.1, 0.1],
+    [False, 0.0, 0.0, 1.0],
+    ["0.1", 0.1, 0.1, 0.7],
+])
+def test_invalid_image_probabilities_fail_before_sensor_inference(
+    sample_config, monkeypatch, probabilities
+):
+    import src.utility.multimodal_runner as runner_mod
+
+    _patch_pipeline(monkeypatch, runner_mod, records=[
+        {"frame_id": 0, "label": "Smoke", "confidence": 0.9,
+         "probabilities": probabilities},
+    ])
+    monkeypatch.setattr(
+        FakeSensorClassifier, "load",
+        lambda self: pytest.fail("Invalid image evidence must not reach fusion"),
+    )
+    with pytest.raises(MultimodalRunError, match="probabilities"):
+        run_multimodal_classification(sample_config)
+
+
+@pytest.mark.parametrize("label", ["person", "unknown"])
+def test_detector_labels_do_not_become_uniform_gas_predictions(
+    sample_config, monkeypatch, label
+):
+    import src.utility.multimodal_runner as runner_mod
+
+    _patch_pipeline(monkeypatch, runner_mod, records=[
+        {"frame_id": 0, "label": label, "confidence": 0.9,
+         "probabilities": [0.1, 0.1, 0.1, 0.7]},
+    ])
+    with pytest.raises(MultimodalRunError, match="trained gas classifier"):
+        run_multimodal_classification(sample_config)
+
+
+def test_missing_image_frames_fail_instead_of_persisting_partial_fusion(
+    sample_config, monkeypatch
+):
+    import src.utility.multimodal_runner as runner_mod
+
+    _patch_pipeline(monkeypatch, runner_mod, records=[
+        {"frame_id": 0, "label": "Smoke", "confidence": 0.9,
+         "probabilities": [0.02, 0.03, 0.05, 0.9]},
+    ])
+    with pytest.raises(MultimodalRunError, match="Missing image classifications"):
+        run_multimodal_classification(sample_config)
 
 
 def test_run_multimodal_classification_no_classifications_raises(sample_config, monkeypatch):

@@ -37,6 +37,27 @@ def test_extract_classification_falls_back_to_roi_type_label():
     assert record["probabilities"] is None
 
 
+def test_extract_classification_skips_detection_tensor_before_classifier():
+    payload = {"metadata": {"timestamp": 0, "objects": [{
+        "tensors": [
+            {"name": "detection", "confidence": 0.99, "data": [0.0] * 6},
+            {"name": "gas", "label": "Smoke", "confidence": 0.85,
+             "data": [0.05, 0.05, 0.05, 0.85]},
+        ],
+    }]}}
+    record = _extract_classification(payload)
+    assert record["label"] == "Smoke"
+    assert record["probabilities"] == [0.05, 0.05, 0.05, 0.85]
+
+
+def test_extract_classification_accepts_unwrapped_gvametaconvert_json():
+    payload = {"timestamp": 0, "objects": [{
+        "tensors": [{"label": "Smoke", "confidence": 0.85,
+                     "data": [0.05, 0.05, 0.05, 0.85]}],
+    }]}
+    assert _extract_classification(payload)["probabilities"] == [0.05, 0.05, 0.05, 0.85]
+
+
 def test_extract_classification_returns_none_for_unrecognized_payload():
     assert _extract_classification({"foo": "bar"}) is None
     assert _extract_classification({"metadata": {"objects": []}}) is None

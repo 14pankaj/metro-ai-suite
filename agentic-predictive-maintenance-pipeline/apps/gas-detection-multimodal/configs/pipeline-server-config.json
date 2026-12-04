@@ -17,7 +17,7 @@
                         }
                     }
                 },
-                "pipeline": "{auto_source} name=source ! decodebin3 ! gvadetect model=/home/pipeline-server/models/yolo_model_gas-detection/ultralytics/public/yolo11n/FP32/yolo11n.xml device=CPU threshold=0.4 name=classification ! gvametaconvert add-empty-results=true name=metaconvert ! queue ! gvafpscounter ! appsink name=destination",
+                "pipeline": "{auto_source} name=source ! decodebin3 ! videoconvert ! video/x-raw,format=BGR ! gvaclassify model=/home/pipeline-server/models/image/model.xml model-proc=/home/pipeline-server/configs/gas-classification.json device=CPU inference-region=full-frame pre-process-backend=opencv name=classification ! gvametaconvert add-empty-results=true add-tensor-data=true name=metaconvert ! queue ! gvafpscounter ! appsink name=destination",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -47,7 +47,7 @@
                         }
                     }
                 },
-                "pipeline": "{auto_source} name=source ! decodebin3 ! gvadetect model=/home/pipeline-server/models/yolo_model_gas-detection/ultralytics/public/yolo11n/FP32/yolo11n.xml device=GPU threshold=0.4 model-instance-id=inst_gpu name=classification ! gvametaconvert add-empty-results=true name=metaconvert ! queue ! gvafpscounter ! appsink name=destination",
+                "pipeline": "{auto_source} name=source ! decodebin3 ! videoconvert ! video/x-raw,format=BGR ! gvaclassify model=/home/pipeline-server/models/image/model.xml model-proc=/home/pipeline-server/configs/gas-classification.json device=GPU inference-region=full-frame pre-process-backend=opencv model-instance-id=inst_gpu name=classification ! gvametaconvert add-empty-results=true add-tensor-data=true name=metaconvert ! queue ! gvafpscounter ! appsink name=destination",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -77,7 +77,7 @@
                         }
                     }
                 },
-                "pipeline": "{auto_source} name=source ! decodebin3 ! gvadetect model=/home/pipeline-server/models/yolo_model_gas-detection/ultralytics/public/yolo11n/FP32/yolo11n.xml device=NPU threshold=0.4 model-instance-id=inst_npu name=classification ! gvametaconvert add-empty-results=true name=metaconvert ! queue ! gvafpscounter ! appsink name=destination",
+                "pipeline": "{auto_source} name=source ! decodebin3 ! videoconvert ! video/x-raw,format=BGR ! gvaclassify model=/home/pipeline-server/models/image/model.xml model-proc=/home/pipeline-server/configs/gas-classification.json device=NPU inference-region=full-frame pre-process-backend=opencv model-instance-id=inst_npu name=classification ! gvametaconvert add-empty-results=true add-tensor-data=true name=metaconvert ! queue ! gvafpscounter ! appsink name=destination",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -107,7 +107,7 @@
                         }
                     }
                 },
-                "pipeline": "{auto_source} name=source ! decodebin3 ! gvadetect model=/home/pipeline-server/models/yolov8n_cls/yolov8n-cls.xml device=CPU inference-region=full-frame pre-process-backend=ie model-instance-id=inst_yolov8n_cls name=classification ! gvametaconvert add-empty-results=true name=metaconvert ! queue ! gvafpscounter ! appsink name=destination",
+                "pipeline": "{auto_source} name=source ! decodebin3 ! videoconvert ! video/x-raw,format=BGR ! gvaclassify model=/home/pipeline-server/models/image/model.xml model-proc=/home/pipeline-server/configs/gas-classification.json device=CPU inference-region=full-frame pre-process-backend=opencv model-instance-id=inst_yolov8n_cls name=classification ! gvametaconvert add-empty-results=true add-tensor-data=true name=metaconvert ! queue ! gvafpscounter ! appsink name=destination",
                 "parameters": {
                     "type": "object",
                     "properties": {
