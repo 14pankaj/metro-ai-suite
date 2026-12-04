@@ -81,14 +81,19 @@ def _extract_classification(payload: dict, fps: float = _DEFAULT_FPS) -> dict | 
     label = None
     confidence = None
     probabilities = None
+    raw_probabilities = None
     for tensor in tensors:
-        if isinstance(tensor, dict) and "label" in tensor:
+        if not isinstance(tensor, dict):
+            continue
+        if label is None and "label" in tensor:
             label = tensor.get("label")
             confidence = tensor.get("confidence")
-            # Raw per-class probability vector, if the DL Streamer version
-            # emits it (e.g. via gvametaconvert's tensor-data passthrough).
             probabilities = tensor.get("data")
-            break
+        elif raw_probabilities is None and tensor.get("data") is not None:
+            # Label-less raw tensor, as emitted with a model-proc raw_data_copy converter.
+            raw_probabilities = tensor.get("data")
+    if probabilities is None:
+        probabilities = raw_probabilities
 
     if label is None:
         label = obj.get("roi_type")
@@ -96,7 +101,7 @@ def _extract_classification(payload: dict, fps: float = _DEFAULT_FPS) -> dict | 
     return {
         "frame_id": int(frame_id),
         "video_time_seconds": float(timestamp_ns) / 1_000_000_000,
-        "label": label or "unknown",
+        "label": label or (None if probabilities else "unknown"),
         "confidence": float(confidence) if confidence is not None else 0.0,
         "probabilities": list(probabilities) if probabilities else None,
     }

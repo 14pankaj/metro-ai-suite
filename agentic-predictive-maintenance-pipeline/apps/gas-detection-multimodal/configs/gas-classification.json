@@ -3,7 +3,7 @@
     "input_preproc": [
         {
             "format": "image",
-            "precision": "FP32",
+            "precision": "U8",
             "params": {
                 "color_space": "RGB",
                 "resize": "aspect-ratio",
@@ -18,6 +18,9 @@
             "attribute_name": "gas",
             "method": "max",
             "labels": ["Mixture", "NoGas", "Perfume", "Smoke"]
+        },
+        {
+            "converter": "raw_data_copy"
         }
     ]
 }

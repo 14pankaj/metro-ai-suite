@@ -92,6 +92,10 @@ def _image_probs_from_classifications(
             log.warning("No manifest entry for frame_id=%s — skipping", record["frame_id"])
             continue
 
+        probabilities = record.get("probabilities")
+        if record.get("label") is None and isinstance(probabilities, list) and len(probabilities) == n_classes:
+            # Raw-tensor-only output carries no label; derive it from the top class.
+            record["label"] = ordered_labels[max(range(n_classes), key=probabilities.__getitem__)]
         if record.get("label") not in ordered_labels:
             raise MultimodalRunError(
                 "Image output does not match the configured gas classes. "
