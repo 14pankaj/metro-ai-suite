@@ -19,18 +19,20 @@
 #### Option 1: Build from source
 
 Go to the target directory of your choice and clone the suite.
-If you want to clone a specific release branch, replace `main` with the desired tag.
-To learn more on partial cloning, check the [Repository Cloning guide](https://docs.openedgeplatform.intel.com/2026.3/OEP-articles/contribution-guide.html#repository-cloning-partial-cloning).
+
+> [!CAUTION]
+> The latest official release is `release-2025.2.0` — the application is no longer actively maintained.
+> The branch references and tags below are for `release-2026.2.0` — the latest before the archive.
 
 ```bash
-git clone --filter=blob:none --branch main https://github.com/open-edge-platform/metro-ai-suite.git
+git clone --filter=blob:none --branch release-2026.2.0 https://github.com/open-edge-platform/metro-ai-suite.git
 cd metro-ai-suite
 ```
 
 Run the commands to build images for the microservices:
 
 ```bash
-git clone https://github.com/open-edge-platform/edge-ai-libraries.git -b release-2026.3.0
+git clone https://github.com/open-edge-platform/edge-ai-libraries.git -b release-2026.2.0
 cd edge-ai-libraries/microservices
 
 cd visual-data-preparation-for-retrieval/multimodal-dataprep
@@ -55,7 +57,7 @@ docker pull intel/vlm-openvino-serving:2026.2.0
 Run the command to build image for the application:
 
 ```bash
-docker build -t visual-search-qa-app:latest --build-arg https_proxy=$https_proxy --build-arg http_proxy=$http_proxy --build-arg no_proxy=$no_proxy -f visual-search-question-and-answering/src/Dockerfile .
+docker build -t visual-search-qa-app:release-2026.2.0 --build-arg https_proxy=$https_proxy --build-arg http_proxy=$http_proxy --build-arg no_proxy=$no_proxy -f visual-search-question-and-answering/src/Dockerfile .
 ```
 
 #### Option 2: use remote prebuilt images
@@ -64,7 +66,7 @@ Set a remote registry by exporting environment variables:
 
 ```bash
 export REGISTRY="intel/"
-export TAG="latest"
+export TAG="2026.2.0"
 ```
 
 ### Step 2: Prepare host directories for models and data
