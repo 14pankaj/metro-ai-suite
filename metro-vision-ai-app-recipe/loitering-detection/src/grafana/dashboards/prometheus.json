@@ -507,7 +507,7 @@
               }
             ]
           },
-          "unit": "rotkhz"
+          "unit": "rothz"
         },
         "overrides": []
       },
@@ -541,7 +541,7 @@
           },
           "disableTextWrap": false,
           "editorMode": "code",
-          "expr": "cpu_frequency_avg_frequency",
+          "expr": "cpu_frequency_avg_frequency_hz",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "instant": false,
@@ -974,7 +974,7 @@
           },
           "disableTextWrap": false,
           "editorMode": "code",
-          "expr": "gpu_power{type=\"gpu_cur_power\"}",
+          "expr": "gpu_power_power_w{type=\"gpu_cur_power\"}",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "instant": false,
@@ -1044,7 +1044,7 @@
               }
             ]
           },
-          "unit": "rotmhz"
+          "unit": "rothz"
         },
         "overrides": []
       },
@@ -1078,11 +1078,11 @@
           },
           "disableTextWrap": false,
           "editorMode": "code",
-          "expr": "gpu_frequency",
+          "expr": "gpu_frequency_act_freq_hz",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "instant": false,
-          "legendFormat": "GPU clock",
+          "legendFormat": "GPU clock {{tile}}",
           "range": true,
           "refId": "A",
           "useBackend": false
@@ -1422,7 +1422,7 @@
           },
           "disableTextWrap": false,
           "editorMode": "code",
-          "expr": "npu_temperature",
+          "expr": "npu_temperature_c",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "instant": false,
@@ -1527,7 +1527,7 @@
           },
           "disableTextWrap": false,
           "editorMode": "code",
-          "expr": "npu_power",
+          "expr": "npu_power_w",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "instant": false,
@@ -1631,7 +1631,7 @@
           },
           "disableTextWrap": false,
           "editorMode": "code",
-          "expr": "npu_frequency",
+          "expr": "npu_frequency_hz",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "instant": false,
@@ -1679,7 +1679,7 @@
               }
             ]
           },
-          "unit": "decmbytes"
+          "unit": "bytes"
         },
         "overrides": []
       },
@@ -1718,7 +1718,7 @@
           },
           "disableTextWrap": false,
           "editorMode": "code",
-          "expr": "last_over_time(npu_memory_mb[30s])",
+          "expr": "last_over_time(npu_memory_bytes[30s]) or vector(-1)",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "instant": true,

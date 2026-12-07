@@ -23,10 +23,10 @@ Each panel displays a time-series graph for the last 5 minutes by default. The p
 
 - **CPU** — tracks `cpu_usage_percentage` over time
 - **CPU Temp** — tracks `temp_temp` over time
-- **CPU Frequency** — tracks `cpu_frequency_avg_frequency` over time
+- **CPU Frequency** — tracks `cpu_frequency_avg_frequency_hz` over time
 - **GPU Usage** — tracks `qmmd_gpu_engine_utilization_ratio` over time
-- **GPU Power** — tracks `gpu_power` over time
-- **GPU Frequency** — tracks `gpu_frequency` over time
+- **GPU Power** — tracks `gpu_power_power_w` over time
+- **GPU Frequency** — tracks `gpu_frequency_act_freq_hz` over time
 - **Memory Used** — tracks `mem_used_percent` over time
 
 > [!NOTE]
