@@ -131,16 +131,16 @@ cp models/yolov8n_openvino_int8_model/yolov8n_with_preprocess.* ../example/VA_ex
 If you have not run the commands below in the current terminal, run them first to set up the
 correct environment variables:
 
-```
-$ source /opt/intel/vppsdk/env.sh
-$ export LD_LIBRARY_PATH=/usr/local/lib:$LD_LIBRARY_PATH
+```bash
+source /opt/intel/vppsdk/env.sh
+export LD_LIBRARY_PATH=/usr/local/lib:$LD_LIBRARY_PATH
 ```
 
 Then run the following commandsunder path `metro-ai-suite/video-processing-for-nvr` to build the Video Analytic application binary:
 
-```
-$ cd example/VA_example/decode_detection/surface_map
-$ ./build.sh
+```bash
+cd example/VA_example/decode_detection/surface_map
+./build.sh
 ```
 
 If the `build.sh` runs successfully, you can find the `dec_det` binary under the build directory.
@@ -151,10 +151,10 @@ If the `build.sh` runs successfully, you can find the `dec_det` binary under the
 
 Before running the sample application, make sure the environment variables are set correctly in the current bash:
 
-```
-# sudo su
-# source /opt/intel/vppsdk/env.sh
-# export LD_LIBRARY_PATH=/usr/local/lib:$LD_LIBRARY_PATH
+```bash
+sudo su
+source /opt/intel/vppsdk/env.sh
+export LD_LIBRARY_PATH=/usr/local/lib:$LD_LIBRARY_PATH
 ```
 
 > [!NOTE]
@@ -164,7 +164,7 @@ Before running the sample application, make sure the environment variables are s
 
 Run video decode + detection with YOLO detection model:
 
-```
+```bash
 ./dec_det ./yolov8n_with_preprocess.xml
 ```
 

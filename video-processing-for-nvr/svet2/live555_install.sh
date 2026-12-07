@@ -1,7 +1,10 @@
 #!/bin/bash
 set -e
-apt update
-apt install -y wget libssl-dev unzip cmake build-essential
+
+sudo apt --fix-broken install -y
+
+sudo apt update
+sudo apt install -y wget libssl-dev unzip cmake build-essential
 
 if [ -d "live555-master" ]; then
     rm -rf live555-master
