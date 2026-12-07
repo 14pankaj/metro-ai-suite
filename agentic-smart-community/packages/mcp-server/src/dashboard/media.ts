@@ -2,33 +2,34 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createReadStream, existsSync, lstatSync, realpathSync, statSync } from "node:fs";
-import { isAbsolute, resolve, sep } from "node:path";
+import { resolve, sep } from "node:path";
 import type { Response } from "express";
 
-function resolveContainedFile(root: string, candidate: string): string | undefined {
-  // Containment is decided on the resolved strings, before any filesystem call
-  // touches `candidate`; `startsWith(root + sep)` also rejects root itself.
-  const lexicalRoot = resolve(root);
-  const lexicalCandidate = resolve(candidate);
-  const prefix = lexicalRoot.endsWith(sep) ? lexicalRoot : lexicalRoot + sep;
+// Both the monitor directory and the file are checked against their parent on the
+// resolved strings before any filesystem call; `startsWith(dir + sep)` also rejects
+// the directory itself.
+function resolveContainedFile(segmentsDir: string, monitorId: string, candidate: string): string | undefined {
+  const lexicalBase = resolve(segmentsDir);
+  const basePrefix = lexicalBase.endsWith(sep) ? lexicalBase : lexicalBase + sep;
+  const lexicalRoot = resolve(lexicalBase, monitorId);
+  if (!lexicalRoot.startsWith(basePrefix)) return undefined;
+  const prefix = lexicalRoot + sep;
+  const lexicalCandidate = resolve(lexicalRoot, candidate);
   if (!lexicalCandidate.startsWith(prefix)) return undefined;
   if (!existsSync(lexicalRoot) || !existsSync(lexicalCandidate)) return undefined;
-  let current = lexicalRoot;
-  if (lstatSync(current).isSymbolicLink()) return undefined;
-  for (const part of lexicalCandidate.slice(prefix.length).split(sep)) {
-    current = resolve(current, part);
-    if (lstatSync(current).isSymbolicLink()) return undefined;
-  }
+  if (lstatSync(lexicalRoot).isSymbolicLink()) return undefined;
   const realRoot = realpathSync(lexicalRoot);
   const realCandidate = realpathSync(lexicalCandidate);
   const realPrefix = realRoot.endsWith(sep) ? realRoot : realRoot + sep;
   if (!realCandidate.startsWith(realPrefix)) return undefined;
+  // A symlink anywhere below root changes the resolved tail, so an unchanged tail
+  // means every component under root is a real file or directory.
+  if (realCandidate !== realPrefix + lexicalCandidate.slice(prefix.length)) return undefined;
   return realCandidate;
 }
 
 export function sendSnapshot(res: Response, segmentsDir: string, monitorId: string): void {
-  const root = resolve(segmentsDir, monitorId);
-  const file = resolveContainedFile(root, resolve(root, "latest.jpg"));
+  const file = resolveContainedFile(segmentsDir, monitorId, "latest.jpg");
   if (!file) {
     res.status(404).json({ error: "Snapshot not found" });
     return;
@@ -39,8 +40,7 @@ export function sendSnapshot(res: Response, segmentsDir: string, monitorId: stri
 
 /** Resolve an mp4 under this monitor's segment dir, or undefined if it escapes. */
 export function resolveMonitorMp4(segmentsDir: string, monitorId: string, clipPath: string): string | undefined {
-  const root = resolve(segmentsDir, monitorId);
-  const candidate = resolveContainedFile(root, isAbsolute(clipPath) ? clipPath : resolve(root, clipPath));
+  const candidate = resolveContainedFile(segmentsDir, monitorId, clipPath);
   if (!candidate || !candidate.toLowerCase().endsWith(".mp4")) return undefined;
   return candidate;
 }
