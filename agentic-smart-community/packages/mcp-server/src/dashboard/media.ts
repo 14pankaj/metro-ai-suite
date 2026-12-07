@@ -2,27 +2,27 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createReadStream, existsSync, lstatSync, realpathSync, statSync } from "node:fs";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { isAbsolute, resolve, sep } from "node:path";
 import type { Response } from "express";
 
 function resolveContainedFile(root: string, candidate: string): string | undefined {
-  if (!existsSync(root) || !existsSync(candidate)) return undefined;
+  // Containment is decided on the resolved strings, before any filesystem call
+  // touches `candidate`; `startsWith(root + sep)` also rejects root itself.
   const lexicalRoot = resolve(root);
   const lexicalCandidate = resolve(candidate);
-  const lexicalRelative = relative(lexicalRoot, lexicalCandidate);
-  if (!lexicalRelative || lexicalRelative === ".." || lexicalRelative.startsWith(`..${sep}`)) return undefined;
+  const prefix = lexicalRoot.endsWith(sep) ? lexicalRoot : lexicalRoot + sep;
+  if (!lexicalCandidate.startsWith(prefix)) return undefined;
+  if (!existsSync(lexicalRoot) || !existsSync(lexicalCandidate)) return undefined;
   let current = lexicalRoot;
   if (lstatSync(current).isSymbolicLink()) return undefined;
-  for (const part of lexicalRelative.split(sep)) {
+  for (const part of lexicalCandidate.slice(prefix.length).split(sep)) {
     current = resolve(current, part);
     if (lstatSync(current).isSymbolicLink()) return undefined;
   }
-  const realRoot = realpathSync(root);
-  const realCandidate = realpathSync(candidate);
-  const rel = relative(realRoot, realCandidate);
-  if (rel === "" || rel === ".." || rel.startsWith(`..${sep}`) || resolve(realCandidate) === realRoot) {
-    return undefined;
-  }
+  const realRoot = realpathSync(lexicalRoot);
+  const realCandidate = realpathSync(lexicalCandidate);
+  const realPrefix = realRoot.endsWith(sep) ? realRoot : realRoot + sep;
+  if (!realCandidate.startsWith(realPrefix)) return undefined;
   return realCandidate;
 }
 
