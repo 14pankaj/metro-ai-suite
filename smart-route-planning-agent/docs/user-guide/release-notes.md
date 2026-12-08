@@ -23,7 +23,7 @@
 
 - Helm chart deployment is deprecated starting with this release. Use Docker Compose for new deployments and plan to migrate existing Helm deployments to Docker Compose.
 - Python 3.10 is no longer supported. Use Python 3.11 or later for source environments; the application container continues to use Python 3.12.
-- Update `api_hosts` entries in `src/data/config.json` to use `host:port` without the `ws://` prefix.
+- Update `api_hosts` entries in `src/data/config.json` to use `host:port` only, without a URL scheme; the application adds the scheme as per requirement.
 - To enable reasoning-based planning in Docker Compose, set `REASONING_MODEL_NAME`.
 
 ## Version 2026.2.0

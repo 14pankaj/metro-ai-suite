@@ -140,6 +140,9 @@ class LiveTrafficController(RouteStatusInterface):
             for api_host in config.get("api_hosts", []):
                 host = api_host.get("host")
                 if host:
+                    # Smart Traffic Intersection Agent serves plain WebSocket only and the payload
+                    # is intersection traffic status (no credentials). Deploy on a trusted network.
+                    # nosemgrep: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket
                     websocket_urls.append(f"ws://{host}{api_endpoint}")
                 else:
                     logger.warning(f"API host entry missing 'host' key: {api_host}")
