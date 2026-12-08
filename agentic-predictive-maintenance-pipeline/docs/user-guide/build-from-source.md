@@ -30,7 +30,7 @@ Set the registry URL and tag for the images you want to build. If you leave `REG
 
 ```bash
 export REGISTRY=            # e.g. "docker.io/myusername/" — leave empty for local builds
-export TAG=2026.3.0-rc2
+export TAG=2026.3.0
 ```
 
 ### 3. Build the Images
@@ -59,7 +59,7 @@ via `docker/compose.agents.yaml`. See the [agent-service integration
 guide](https://docs.openedgeplatform.intel.com/2026.3/edge-ai-libraries/agent-quality-handler/agent-service-integration-guide.html) for its contract.
 
 `TAG` controls only the three APM application images. The external agent image
-uses `AGENT_QUALITY_HANDLER_TAG` (default: `2026.3.0-rc2`) independently.
+uses `AGENT_QUALITY_HANDLER_TAG` (default: `2026.3.0`) independently.
 
 ### 4. Verify the Build
 
