@@ -139,7 +139,10 @@ class SQLiteClient:
         new_columns = {"video_time_seconds": "REAL", **MULTIMODAL_COLUMNS}
         for column, sql_type in new_columns.items():
             if column not in existing:
-                conn.execute(f"ALTER TABLE detections ADD COLUMN {column} {sql_type}")
+                # DDL cannot be parameterized; names/types come from module constants only
+                if not (column.isidentifier() and sql_type in ("REAL", "INTEGER", "TEXT")):
+                    raise ValueError(f"Unsafe column definition: {column} {sql_type}")
+                conn.execute(f"ALTER TABLE detections ADD COLUMN {column} {sql_type}")  # nosemgrep
 
     def insert_detection(self, frame_id: int, label: str, confidence: float,
                          x: float, y: float, width: float, height: float,
@@ -232,7 +235,7 @@ class SQLiteClient:
                f"ORDER BY confidence DESC, id ASC {limit_clause}")
 
         with self._get_conn() as conn:
-            rows = conn.execute(sql, params).fetchall()
+            rows = conn.execute(sql, params).fetchall()  # nosemgrep: sqlalchemy-execute-raw-query (WHERE built from constant clauses; values bound)
         return [dict(r) for r in rows]
 
     @staticmethod
@@ -339,7 +342,7 @@ class SQLiteClient:
             raise ValueError("Unsupported query operation")
 
         with self._get_conn() as conn:
-            rows = [dict(row) for row in conn.execute(sql, params).fetchall()]
+            rows = [dict(row) for row in conn.execute(sql, params).fetchall()]  # nosemgrep: sqlalchemy-execute-raw-query (WHERE built from constant clauses; values bound)
 
         has_more = limit is not None and len(rows) > limit
         if has_more:
@@ -368,7 +371,7 @@ class SQLiteClient:
         """Number of rows matching the same filters accepted by get_detections()."""
         where, params = self._build_where(**filters)
         with self._get_conn() as conn:
-            return conn.execute(f"SELECT COUNT(*) FROM detections {where}", params).fetchone()[0]
+            return conn.execute(f"SELECT COUNT(*) FROM detections {where}", params).fetchone()[0]  # nosemgrep: sqlalchemy-execute-raw-query (WHERE built from constant clauses; values bound)
 
     def get_summary(self, min_id: Optional[int] = None,
                     max_id: Optional[int] = None) -> dict:
@@ -399,9 +402,9 @@ class SQLiteClient:
         ORDER BY label, confidence
         """
         with self._get_conn() as conn:
-            rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
+            rows = [dict(r) for r in conn.execute(sql, params).fetchall()]  # nosemgrep: sqlalchemy-execute-raw-query (WHERE built from constant clauses; values bound)
             confidences_by_label: dict[str, list[float]] = {}
-            for r in conn.execute(confidence_sql, params).fetchall():
+            for r in conn.execute(confidence_sql, params).fetchall():  # nosemgrep: sqlalchemy-execute-raw-query (WHERE built from constant clauses; values bound)
                 confidences_by_label.setdefault(r["label"], []).append(r["confidence"])
 
         for row in rows:
@@ -417,17 +420,12 @@ class SQLiteClient:
         return int(row[0])
 
     def count(self, min_id: Optional[int] = None, max_id: Optional[int] = None) -> int:
-        conditions = []
-        params: list = []
-        if min_id is not None:
-            conditions.append("id > ?")
-            params.append(min_id)
-        if max_id is not None:
-            conditions.append("id <= ?")
-            params.append(max_id)
-        where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
         with self._get_conn() as conn:
-            return conn.execute(f"SELECT COUNT(*) FROM detections {where}", params).fetchone()[0]
+            return conn.execute(
+                "SELECT COUNT(*) FROM detections "
+                "WHERE (? IS NULL OR id > ?) AND (? IS NULL OR id <= ?)",
+                (min_id, min_id, max_id, max_id),
+            ).fetchone()[0]
 
     def clear(self):
         with self._get_conn() as conn:

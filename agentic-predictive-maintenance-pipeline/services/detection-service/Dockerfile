@@ -9,6 +9,11 @@ LABEL org.opencontainers.image.vendor="Intel Corporation"
 
 WORKDIR /app
 
+# Pull in Debian security fixes for libzstd1 and OpenSSL
+RUN apt-get update && \
+    apt-get install -y --only-upgrade --no-install-recommends libzstd1 libssl3t64 openssl openssl-provider-legacy && \
+    rm -rf /var/lib/apt/lists/*
+
 RUN groupadd -r appuser && useradd -r -g appuser -u 1002 appuser
 
 # Intel GPU compute runtime (OpenCL + Level Zero user-mode drivers). Required

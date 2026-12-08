@@ -135,9 +135,7 @@ if [[ "${USE_CASE}" == "gas-detection" ]]; then
         log "Gas classifier is ready. No model-download service is required."
         exit 0
     fi
-if ! command -v python3 >/dev/null 2>&1; then
-    err "Required command not found: python3"
-    exit 1
+
 fi
 
 if [[ "${DOWNLOAD_LLM}" == "true" && "${LLM_DEVICE}" == "NPU" && "${LLM_WEIGHT_FORMAT}" != "int4" ]]; then
